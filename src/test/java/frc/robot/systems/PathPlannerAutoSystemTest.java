@@ -22,6 +22,7 @@ import com.pathplanner.lib.path.GoalEndState;
 import com.pathplanner.lib.path.IdealStartingState;
 import com.pathplanner.lib.path.PathConstraints;
 import com.pathplanner.lib.path.PathPlannerPath;
+import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 
 import edu.wpi.first.hal.HAL;
 import edu.wpi.first.math.geometry.Pose2d;
@@ -38,6 +39,7 @@ import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.Subsystem;
+import frc.robot.generated.TunerConstants;
 import frc.robot.input.Input;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -352,6 +354,25 @@ class PathPlannerAutoSystemTest {
 		assertDoesNotThrow(system::start);
 		assertFalse(system.isRunning());
 		assertTrue(resets.get() > 0);
+	}
+
+	@Test
+	void deployGuiSettingsMatchGeneratedModuleGeometry() throws Exception {
+		// A mismatch here disables autonomous at startup instead of failing loudly.
+		RobotConfig guiConfig = RobotConfig.fromGUISettings();
+		Translation2d[] generated = {
+			moduleLocation(TunerConstants.FrontLeft),
+			moduleLocation(TunerConstants.FrontRight),
+			moduleLocation(TunerConstants.BackLeft),
+			moduleLocation(TunerConstants.BackRight)
+		};
+
+		assertDoesNotThrow(() -> PathPlannerAutoSystem.validateConfig(guiConfig, generated),
+			"src/main/deploy/pathplanner/settings.json must match TunerConstants geometry");
+	}
+
+	private static Translation2d moduleLocation(SwerveModuleConstants<?, ?, ?> module) {
+		return new Translation2d(module.LocationX, module.LocationY);
 	}
 
 	private static RobotConfig config(double mass) {

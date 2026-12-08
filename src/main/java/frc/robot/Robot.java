@@ -56,7 +56,7 @@ public class Robot extends LoggedRobot {
 
 	/** Configure AdvantageKit logging before any robot devices are constructed. */
 	public Robot() {
-		configureLogging();
+		//configureLogging();
 	}
 
 	/** Start AdvantageKit once before any robot devices are initialized. */

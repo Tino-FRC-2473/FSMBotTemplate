@@ -85,8 +85,11 @@ public class TunerConstants {
     private static final double kSteerGearRatio = 18.75;
     private static final Distance kWheelRadius = Inches.of(1.875);
 
-    private static final boolean kInvertLeftSide = true;
-    private static final boolean kInvertRightSide = false;
+    // TODO(2473): verify on robot - drive inversion regenerated from measured signs. The
+    // previous split left=true/right=false mirrored the pose about the field y-axis, which
+    // made PathPlanner drive left for right, down for up, and CW for CCW.
+    private static final boolean kInvertLeftSide = false;
+    private static final boolean kInvertRightSide = true;
 
     private static final int kPigeonId = 1;
 
