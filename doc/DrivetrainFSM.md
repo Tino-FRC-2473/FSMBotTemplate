@@ -26,7 +26,6 @@ stateDiagram-v2
 `nextState(input)` answers only "is a driver controller usable": it returns `STOPPED` for null
 input or a disconnected controller. `update()` then narrows a connected-but-centered stick to
 `STOPPED`, so a robot sitting still with a live controller reports `STOPPED`, not `DRIVING`.
-
 ## Tick order
 
 1. `drivetrain.updateOperatorPerspective()` — only changes alliance forward while disabled.
@@ -56,7 +55,8 @@ lowering `MAX_LINEAR_SPEED_SCALE` lowers rotation proportionally.
 
 ## Inputs
 
-`TeleopInput` normalizes the sticks; the FSM never reads a controller itself.
+`TeleopInput` normalizes the sticks; the FSM never reads a controller itself. The mapper is a
+plain `Function<Input, DriveInput>`; `DrivetrainFSMSystem.mapXboxInput` is the built-in one.
 
 | Logical input | Physical control | Sign |
 | --- | --- | --- |
@@ -76,6 +76,9 @@ than commanding a drive output.
 
 Detailed hardware logging is throttled by `DETAILED_LOG_PERIOD_SECONDS`; chassis state logs on
 every Phoenix odometry update.
+
+AdvantageKit logging is commented out in `Robot`, so these keys appear only after you enable
+it (see [`Setup.md`](Setup.md)).
 
 ## Safety behaviour
 

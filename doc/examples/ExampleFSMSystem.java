@@ -8,7 +8,6 @@ import com.revrobotics.spark.SparkMax;
 // Robot Imports
 import frc.robot.input.Input;
 import frc.robot.motors.SparkMaxWrapper;
-import frc.robot.HardwareMap;
 
 /** Example mechanism with the same states and output handlers in teleop and autonomous. */
 public class ExampleFSMSystem extends FSMSystem<ExampleFSMSystem.FSMState> {
@@ -19,6 +18,9 @@ public class ExampleFSMSystem extends FSMSystem<ExampleFSMSystem.FSMState> {
 	/* ======================== Constants ======================== */
 
 	private static final float MOTOR_RUN_POWER = 0.1f;
+	// Example CAN ID only. Change it to the real ID for your mechanism, and move the ID
+	// into frc.robot.HardwareMap so it lives in one place.
+	private static final int CAN_ID_EXAMPLE_MOTOR = 10;
 
 	/* ======================== Private variables ======================== */
 
@@ -34,8 +36,8 @@ public class ExampleFSMSystem extends FSMSystem<ExampleFSMSystem.FSMState> {
 	 */
 	public ExampleFSMSystem() {
 		// Perform hardware init using a wrapper class
-		// this is so we can see motor outputs during simulatiuons
-		exampleMotor = new SparkMaxWrapper(HardwareMap.CAN_ID_SPARK_SHOOTER,
+		// this is so we can see motor outputs during simulation
+		exampleMotor = new SparkMaxWrapper(CAN_ID_EXAMPLE_MOTOR,
 										SparkMax.MotorType.kBrushless);
 
 		// Reset state machine

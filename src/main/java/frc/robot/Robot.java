@@ -56,6 +56,8 @@ public class Robot extends LoggedRobot {
 
 	/** Configure AdvantageKit logging before any robot devices are constructed. */
 	public Robot() {
+		// Logging is off because it crashed robot code once. Leave it off until you test
+		// it on your robot, then uncomment the next line.
 		//configureLogging();
 	}
 
@@ -145,9 +147,8 @@ public class Robot extends LoggedRobot {
 				}
 			}
 			report(
-				"Swerve drivetrain was not initialized. Replace the TunerConstants scaffold "
-					+ "with this robot's unmodified 2026 Phoenix Tuner X output and "
-					+ "verify its generated speed and module geometry. Details: " + error);
+				"Drivetrain did not start. Check CAN IDs, module order, and TunerConstants. "
+					+ "Details: " + error);
 			return;
 		}
 
@@ -158,8 +159,8 @@ public class Robot extends LoggedRobot {
 		} catch (Exception error) {
 			autonomousSystem = null;
 			report(
-				"PathPlanner autonomous is unavailable; teleop remains available. Configure "
-					+ "pathplanner/settings.json and autos in the deploy directory. "
+				"Autos are not available. Teleop still works. Check "
+					+ "pathplanner/settings.json and the autos in the deploy folder. "
 					+ "Details: " + error);
 		}
 
@@ -170,7 +171,7 @@ public class Robot extends LoggedRobot {
 		} catch (RuntimeException error) {
 			visionFSM = null;
 			report(
-				"Limelight vision was not initialized; drivetrain remains available. "
+				"Limelight vision did not start. The drivetrain still works. "
 					+ "Details: " + error);
 		}
 	}
@@ -226,7 +227,7 @@ public class Robot extends LoggedRobot {
 				autonomousSystem.start();
 			} catch (RuntimeException error) {
 				cancelAutoAndReset();
-				report("PathPlanner auto failed to start: " + error);
+				report("The auto did not start: " + error);
 			}
 		}
 	}
@@ -273,7 +274,7 @@ public class Robot extends LoggedRobot {
 			try {
 				resetMechanisms();
 			} catch (RuntimeException error) {
-				report("Mechanism controller lost; reset failed: " + error);
+				report("The mechanism controller disconnected and the reset failed: " + error);
 			}
 		}
 		// Keep ticking without input: sensor/timer transitions must survive a missing controller.
@@ -353,8 +354,8 @@ public class Robot extends LoggedRobot {
 			mechanismFaulted = true;
 			cancelAutoAndReset();
 			report(
-				"Mechanism update failed; shared mechanisms stopped until robot code restarts: "
-					+ error);
+				"A mechanism update failed. Mechanisms stay stopped until robot code "
+					+ "restarts: " + error);
 		}
 	}
 
@@ -389,13 +390,13 @@ public class Robot extends LoggedRobot {
 			String detail = describeVisionFailure(error);
 			if (!detail.equals(lastVisionFailure)) {
 				lastVisionFailure = detail;
-				report("Limelight read failed; retrying next loop. " + detail);
+				report("Limelight read failed. The robot will try again next loop. " + detail);
 			}
 			if (visionReadFailures >= Constants.VisionDefaults.MAX_CONSECUTIVE_READ_FAILURES) {
 				visionFSM = null;
 				report(
-					"Limelight vision disabled after repeated read failures; drive remains "
-						+ "available: " + detail);
+					"Limelight vision stopped after repeated read failures. Drive still "
+						+ "works: " + detail);
 			}
 		}
 	}

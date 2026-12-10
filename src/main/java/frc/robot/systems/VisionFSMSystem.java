@@ -231,9 +231,13 @@ public class VisionFSMSystem extends FSMSystem<VisionFSMSystem.VisionState> {
 			this.config.measurementStdDevs().get(1, 0),
 			VisionDefaults.HEADING_STD_DEV_RADIANS);
 
+		// Use the AprilTag pipeline, and let the pipeline turn the LEDs on and off.
 		LimelightHelpers.setPipelineIndex(config.limelightName(), config.aprilTagPipeline());
 		LimelightHelpers.setLEDMode_PipelineControl(config.limelightName());
+		// IMU mode 3 takes the robot heading from the drivetrain, so the camera and the gyro
+		// agree. The camera does not drift on its own.
 		LimelightHelpers.SetIMUMode(config.limelightName(), 3);
+		// 0.01 is a small internal correction only: the drivetrain heading wins.
 		LimelightHelpers.SetIMUAssistAlpha(config.limelightName(), 0.01);
 		if (config.configureCameraPose()) {
 			Transform3d camera = config.robotToCamera();
@@ -267,8 +271,8 @@ public class VisionFSMSystem extends FSMSystem<VisionFSMSystem.VisionState> {
 
 		PoseEstimate estimate =
 			LimelightHelpers.getBotPoseEstimate_wpiBlue_MegaTag2(config.limelightName());
-		// MegaTag2 reports the heading it was told, so the tag-only solve from the same frame
-		// is the only measurement that can actually correct yaw.
+		// MegaTag1 (the tag-only solve) works out the heading from the tags alone. MegaTag2
+		// copies the heading we send it, so MegaTag1 is the only one that can correct yaw.
 		PoseEstimate tagPoseEstimate =
 			LimelightHelpers.getBotPoseEstimate_wpiBlue(config.limelightName());
 		// Distinguishes "the pipeline sees no tag" from "a tag is visible but MegaTag2
@@ -325,8 +329,8 @@ public class VisionFSMSystem extends FSMSystem<VisionFSMSystem.VisionState> {
 	}
 
 	// MegaTag2 solves its position from the heading this robot publishes, so its theta carries
-	// no new information. Substitute the tag-only rotation when that fix is trustworthy; keep
-	// the gyro heading, and its huge theta, otherwise.
+	// no new information. Use the MegaTag1 rotation when that fix passes the same checks; keep
+	// the gyro heading, and its huge uncertainty, otherwise.
 	private Pose2d poseWithTrustedHeading(PoseEstimate estimate, PoseEstimate tagPoseEstimate) {
 		if (!isHeadingMeasurementUsable(tagPoseEstimate, Timer.getFPGATimestamp(), config)) {
 			return estimate.pose;

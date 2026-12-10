@@ -1,5 +1,9 @@
 # Xbox Swerve Template Specification
 
+> **Archived.** This is the 2026 design spec, kept for history. It is out of date: it calls
+> `TunerConstants` a scaffold, but the template now holds real hardware. Read the chapters in
+> `doc/` instead.
+
 **Status:** Interviewed requirements; implementation not started from this interview request.  
 **Purpose:** Define the next implementation of the FRC swerve template so a robot integration only supplies Phoenix Tuner X's generated `TunerConstants.java`.
 

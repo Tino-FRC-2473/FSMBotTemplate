@@ -7,9 +7,6 @@ import frc.robot.input.InputTypes.ButtonInput;
 
 /** Sole owner of Xbox devices; Robot polls once before any teleop FSM reads the snapshot. */
 public final class TeleopInput extends Input {
-	/** WPILib's usual threshold for a trigger-backed button. */
-	public static final double TRIGGER_THRESHOLD = 0.5;
-
 	private final XboxController driver;
 	private final XboxController mechanism;
 

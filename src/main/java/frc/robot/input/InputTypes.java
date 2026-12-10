@@ -1,45 +1,15 @@
 package frc.robot.input;
 
 import static frc.robot.input.InputTypes.ControllerType.DRIVE;
-import static frc.robot.input.InputTypes.ControllerType.MECH;
 
 /** Logical teleop actions; their physical bindings belong only to TeleopInput. */
 public final class InputTypes {
 	private InputTypes() { }
 
+	/** Which Xbox controller owns an input. */
 	public enum ControllerType {
-		DRIVE {
-			@Override
-			public boolean isDrive() {
-				return true;
-			}
-
-			@Override
-			public boolean isMech() {
-				return false;
-			}
-		},
-		MECH {
-			@Override
-			public boolean isDrive() {
-				return false;
-			}
-
-			@Override
-			public boolean isMech() {
-				return true;
-			}
-		};
-
-		/**
-		 * @return Whether this enum constant represents the drive controller.
-		 */
-		public abstract boolean isDrive();
-
-		/**
-		 * @return Whether this enum constant represents the mech controller.
-		 */
-		public abstract boolean isMech();
+		DRIVE,
+		MECH
 	}
 	public interface InputType {
 		/**

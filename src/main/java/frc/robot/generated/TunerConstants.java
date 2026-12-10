@@ -83,11 +83,12 @@ public class TunerConstants {
 
     private static final double kDriveGearRatio = 5.902777777777778;
     private static final double kSteerGearRatio = 18.75;
-    private static final Distance kWheelRadius = Inches.of(1.875);
+    // 2.0 in = 50.8 mm. This must match driveWheelRadius in
+    // src/main/deploy/pathplanner/settings.json, which is 0.0508 m.
+    private static final Distance kWheelRadius = Inches.of(2.0);
 
-    // TODO(2473): verify on robot - drive inversion regenerated from measured signs. The
-    // previous split left=true/right=false mirrored the pose about the field y-axis, which
-    // made PathPlanner drive left for right, down for up, and CW for CCW.
+    // Verified on the robot: left not inverted, right inverted. Check these signs again if
+    // you regenerate this file.
     private static final boolean kInvertLeftSide = false;
     private static final boolean kInvertRightSide = true;
 

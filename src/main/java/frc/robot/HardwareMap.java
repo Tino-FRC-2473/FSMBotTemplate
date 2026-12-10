@@ -5,18 +5,14 @@ import edu.wpi.first.wpilibj.DigitalInput;
 /**
  * HardwareMap provides a centralized spot for constants related to the hardware
  * configuration of the robot.
+ *
+ * <p>Add each device ID here and read it from this class. The template ships no robot
+ * hardware, so this file is empty apart from one example. The swerve drivetrain IDs are
+ * not here: they stay in the generated TunerConstants file.
  */
 public final class HardwareMap {
-	// ID numbers for devices on the CAN bus
-	public static final int CAN_ID_SPARK_DRIVE_FRONT_RIGHT = 1;
-	public static final int CAN_ID_SPARK_DRIVE_BACK_RIGHT = 2;
-	public static final int CAN_ID_SPARK_DRIVE_FRONT_LEFT = 3;
-	public static final int CAN_ID_SPARK_DRIVE_BACK_LEFT = 4;
-	public static final int CAN_ID_SPARK_SHOOTER = 5;
-
-	// Pneumatics channel numbers
-	public static final int PCM_CHANNEL_INTAKE_CYLINDER_FORWARD = 1;
-	public static final int PCM_CHANNEL_INTAKE_CYLINDER_REVERSE = 2;
+	// One example for you to copy. Change the name, the number, and the comment.
+	// public static final int CAN_ID_EXAMPLE_MOTOR = 10; // replace with your device
 
 	// Place jumper from DIO pin 9 to GND to indicate this is a test setup
 	private static final int DIO_TEST_SETUP_CHANNEL = 9;

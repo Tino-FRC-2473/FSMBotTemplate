@@ -33,13 +33,6 @@ public class DrivetrainFSMSystem extends FSMSystem<DrivetrainFSMSystem.DriveStat
 	 */
 	public record DriveInput(double forward, double left, double rotation) { }
 
-	/** Converts operator input to normalized chassis demand. */
-	@FunctionalInterface
-	public interface InputMapper extends Function<Input, DriveInput> {
-		@Override
-		DriveInput apply(Input input);
-	}
-
 	/**
 	 * Validated robot-provided drive limits and input deadband.
 	 * @param maxLinearSpeedMetersPerSecond scaled chassis speed limit
@@ -70,7 +63,7 @@ public class DrivetrainFSMSystem extends FSMSystem<DrivetrainFSMSystem.DriveStat
 
 	private final CommandSwerveDrivetrain drivetrain;
 	private final Config config;
-	private final InputMapper inputMapper;
+	private final Function<Input, DriveInput> inputMapper;
 
 	/**
 	 * Create the drive FSM and immediately command a safe stopped state.
@@ -81,13 +74,18 @@ public class DrivetrainFSMSystem extends FSMSystem<DrivetrainFSMSystem.DriveStat
 	public DrivetrainFSMSystem(
 		CommandSwerveDrivetrain drivetrainSubsystem,
 		Config driveConfig,
-		InputMapper demandMapper) {
+		Function<Input, DriveInput> demandMapper) {
 		this.drivetrain = Objects.requireNonNull(drivetrainSubsystem, "drivetrain");
 		this.config = Objects.requireNonNull(driveConfig, "config");
 		this.inputMapper = Objects.requireNonNull(demandMapper, "inputMapper");
 		reset();
 	}
 
+	/**
+	 * Change the state AND stop the wheels at once. Changing only the enum would leave the
+	 * last commanded velocity running until the next update, and a reset can be the last
+	 * thing that happens before a mode change.
+	 */
 	@Override
 	public void reset() {
 		setCurrentState(DriveState.STOPPED);
@@ -95,9 +93,14 @@ public class DrivetrainFSMSystem extends FSMSystem<DrivetrainFSMSystem.DriveStat
 		Logger.recordOutput(STATE_LOG_KEY, DriveState.STOPPED.toString());
 	}
 
+	/**
+	 * One tick: decide STOPPED or DRIVING, then read the sticks once, apply the deadband and
+	 * clamp once, and command the drivetrain once.
+	 */
 	@Override
 	public void update(Input input) {
 		drivetrain.updateOperatorPerspective();
+		// No usable controller: stop here, before any stick value is read.
 		if (nextState(input) == DriveState.STOPPED) {
 			commandStop();
 			return;
@@ -109,6 +112,7 @@ public class DrivetrainFSMSystem extends FSMSystem<DrivetrainFSMSystem.DriveStat
 			return;
 		}
 
+		// The deadband is applied here and nowhere else, so it is applied exactly once.
 		double forward = applyDeadbandAndClamp(demand.forward(), config.deadband());
 		double left = applyDeadbandAndClamp(demand.left(), config.deadband());
 		double rotation = applyDeadbandAndClamp(demand.rotation(), config.deadband());
@@ -117,6 +121,7 @@ public class DrivetrainFSMSystem extends FSMSystem<DrivetrainFSMSystem.DriveStat
 			return;
 		}
 
+		// Stick values are in [-1, 1], so each one scales its own limit directly.
 		drivetrain.driveFieldCentric(
 			forward * config.maxLinearSpeedMetersPerSecond(),
 			left * config.maxLinearSpeedMetersPerSecond(),
