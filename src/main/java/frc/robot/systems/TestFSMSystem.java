@@ -11,9 +11,9 @@ import frc.robot.input.Input;
 
 /**
  * Test mechanism with five states and no hardware.
- * Use it to check that an auto changes mechanism states. PathPlannerAutoSystem registers
- * one named command for each state. The current state shows on SmartDashboard under
- * "TestFSM/State" and is recorded to the AdvantageKit log.
+ * Use it to check that an auto changes mechanism states. Robot.initializeMechanisms()
+ * registers it and one named command for each state. The current state shows on
+ * SmartDashboard under "TestFSM/State" and is recorded to the AdvantageKit log.
  */
 public class TestFSMSystem extends FSMSystem<TestFSMSystem.FSMState> {
 	/** Five test states. */

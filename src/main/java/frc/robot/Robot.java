@@ -3,6 +3,9 @@
 // the WPILib BSD license file in the root directory of this project.
 package frc.robot;
 
+import com.ctre.phoenix6.SignalLogger;
+import com.ctre.phoenix6.StatusCode;
+
 import edu.wpi.first.units.Units;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.RobotBase;
@@ -16,7 +19,9 @@ import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.networktables.NT4Publisher;
 import org.littletonrobotics.junction.wpilog.WPILOGWriter;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
 
@@ -29,7 +34,9 @@ import frc.robot.motors.MotorManager;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 import frc.robot.systems.DrivetrainFSMSystem;
 import frc.robot.systems.FSMSystem;
+import frc.robot.systems.NamedStateCommands;
 import frc.robot.systems.PathPlannerAutoSystem;
+import frc.robot.systems.TestFSMSystem;
 import frc.robot.systems.VisionFSMSystem;
 
 /**
@@ -47,7 +54,9 @@ public class Robot extends LoggedRobot {
 	private DrivetrainFSMSystem drivetrainFSM;
 	private VisionFSMSystem visionFSM;
 	private PathPlannerAutoSystem autonomousSystem;
+	private TestFSMSystem testMechanism;
 	private final List<FSMSystem<?>> mechanisms = new ArrayList<>();
+	private final Map<FSMSystem<?>, Object> mechanismLoggedStates = new IdentityHashMap<>();
 	private boolean mechanismRegistrationClosed;
 	private boolean mechanismFaulted;
 	private boolean mechanismControllerWasConnected;
@@ -56,8 +65,7 @@ public class Robot extends LoggedRobot {
 
 	/** Configure AdvantageKit logging before any robot devices are constructed. */
 	public Robot() {
-		// Logging is off because it crashed robot code once. Leave it off until you test
-		// it on your robot, then uncomment the next line.
+		// Logging crashed robot code once. Test it on your robot before you rely on it.
 		configureLogging();
 	}
 
@@ -74,6 +82,16 @@ public class Robot extends LoggedRobot {
 
 	@Override
 	public void robotInit() {
+		// Phoenix logs signals to hoot files by default. Nothing here reads them, and the
+		// logging costs loop time on a roboRIO that is already busy.
+		try {
+			StatusCode status = SignalLogger.enableAutoLogging(false);
+			if (!status.isOK()) {
+				report("Phoenix signal logging is still on: " + status.getName());
+			}
+		} catch (RuntimeException error) {
+			report("Could not turn off Phoenix signal logging: " + error);
+		}
 		input = new TeleopInput();
 		SmartDashboard.putData("Field", field);
 		SendableChooser<Command> unavailableChooser = new SendableChooser<>();
@@ -94,9 +112,13 @@ public class Robot extends LoggedRobot {
 
 	/**
 	 * Construct/register robot-specific mechanisms and PathPlanner NamedCommands here.
-	 * Called before autos are loaded; intentionally empty so example hardware is not constructed.
+	 * Called before autos are loaded. Replace the test mechanism with real ones.
 	 */
-	protected void initializeMechanisms() { }
+	protected void initializeMechanisms() {
+		testMechanism = new TestFSMSystem();
+		registerMechanism(testMechanism);
+		NamedStateCommands.register("Test", testMechanism, TestFSMSystem.FSMState.class);
+	}
 
 	/**
 	 * Add a shared mechanism once; drivetrain and vision keep their dedicated lifecycle.
@@ -343,9 +365,7 @@ public class Robot extends LoggedRobot {
 		try {
 			for (FSMSystem<?> mechanism : mechanisms) {
 				mechanism.update(mechanismInput);
-				Logger.recordOutput(
-					"Mechanism/" + mechanism.getClass().getSimpleName() + "/State",
-					String.valueOf(mechanism.getCurrentState()));
+				logMechanismState(mechanism);
 			}
 		} catch (RuntimeException error) {
 			mechanismFaulted = true;
@@ -353,6 +373,16 @@ public class Robot extends LoggedRobot {
 			report(
 				"A mechanism update failed. Mechanisms stay stopped until robot code "
 					+ "restarts: " + error);
+		}
+	}
+
+	private void logMechanismState(FSMSystem<?> mechanism) {
+		Object state = mechanism.getCurrentState();
+		if (!Objects.equals(state, mechanismLoggedStates.get(mechanism))) {
+			mechanismLoggedStates.put(mechanism, state);
+			Logger.recordOutput(
+				"Mechanism/" + mechanism.getClass().getSimpleName() + "/State",
+				String.valueOf(state));
 		}
 	}
 

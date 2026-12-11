@@ -92,6 +92,11 @@ After that, frames go through `addVisionMeasurement`.
 Vision is turned off only after `MAX_CONSECUTIVE_READ_FAILURES` errors in a row (about 0.5 s
 at 50 Hz). Drive and autos keep working without vision.
 
+## Update rate
+
+Camera reads run every loop (50 Hz). The `Vision/*` log values write every second loop
+(25 Hz), together with the camera status keys, so the log does not hold the loop.
+
 ## Dashboard keys
 
 `Vision/State`, `Vision/Accepted`, `Vision/RejectionReason`, `Vision/Localized`,

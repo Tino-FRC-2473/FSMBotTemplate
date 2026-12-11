@@ -5,9 +5,11 @@ which follows `Example Path`.
 
 ## Tested on the robot
 
-Autos have run on the robot with `TestFSMSystem`: the named commands `Test/State1` to
-`Test/State5` changed `TestFSM/State` while the path ran. Autos have also run with AprilTags
-in view during the path. Watch `TestFSM/State` on SmartDashboard.
+Autos have run on the robot with `TestFSMSystem`: named commands changed `TestFSM/State` while
+the path ran. Those runs used the old `Test/State1` to `Test/State5` names. The enum-derived
+names (`Test/TEST_STATE_1` to `Test/TEST_STATE_5`) and `NamedStateCommands` have not run on
+the robot yet. Autos have also run with AprilTags in view during the path. Watch
+`TestFSM/State` on SmartDashboard.
 
 ## Physics values are starting points
 

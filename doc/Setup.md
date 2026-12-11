@@ -13,19 +13,21 @@ The generated file must:
 - import this template's `frc.robot.subsystems.CommandSwerveDrivetrain`.
 
 Do not copy Tuner X's own `CommandSwerveDrivetrain` wrapper over the template one. Do not
-edit the generated file by hand, apart from the two team edits below.
+edit the generated file by hand, apart from the three team edits below.
 
-## 2. The two team edits
+## 2. The three team edits
 
-This copy of the file has two edits that the generator does not make:
+This copy of the file has three edits that the generator does not make:
 
 1. `kWheelRadius` is `Inches.of(2.0)`, not the generated `1.875`. 2.0 in = 50.8 mm. It must
    match `driveWheelRadius` in `src/main/deploy/pathplanner/settings.json`, which is
    `0.0508` m.
 2. The drive inversion block has a note: the signs are verified on the robot, left not
    inverted and right inverted.
+3. `kCANBus` is `new CANBus("Drivetrain")` with no second argument. Do not add a hoot file
+   path: that argument loads a file for replay, and the robot has no such file.
 
-When you replace the file, make these two edits again. Then check the signs on the robot.
+When you replace the file, make these three edits again. Then check the signs on the robot.
 
 ## 3. CAN IDs
 
@@ -46,13 +48,19 @@ Use **Java 17**. Gradle 8.11 does not run on newer Java versions.
 
 Checkstyle prints warnings only: the build does not fail on them.
 
-## 5. Logging is off
+## 5. Logging is on
 
-`Robot` has `//configureLogging();` commented out. Logging crashed robot code once, so it
-stays off until someone tests it on that robot. Leave the line as it is unless you plan to
-test it.
+`Robot` calls `configureLogging()`, which starts AdvantageKit with an NT4 publisher. Logging
+crashed robot code once on an earlier build, so test it on your robot before you rely on it.
+View the values in AdvantageScope or SmartDashboard.
 
-## 6. Controllers
+## 6. Phoenix signal logging is off
+
+`Robot.robotInit()` calls `SignalLogger.enableAutoLogging(false)`. Phoenix writes hoot files
+by default, and that logging can cause loop overruns. Nothing in this template reads hoot
+files. Remove the call only if you need signal logs.
+
+## 7. Controllers
 
 Driver Xbox: Driver Station USB port 0. Mechanism Xbox: port 1. Change the ports in
 `Constants.RobotIntegration`.

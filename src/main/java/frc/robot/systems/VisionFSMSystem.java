@@ -28,6 +28,9 @@ import frc.robot.imported.LimelightHelpers.RawFiducial;
  * MegaTag2, heading from the tag-only solve because MegaTag2 echoes the supplied gyro.
  */
 public class VisionFSMSystem extends FSMSystem<VisionFSMSystem.VisionState> {
+	/** Camera reads stay at 50 Hz; the log values are written every second loop (25 Hz). */
+	private static final int LOG_DIVISOR = 2;
+
 	public enum VisionState {
 		WAITING_FOR_TAGS,
 		TRACKING,
@@ -175,6 +178,7 @@ public class VisionFSMSystem extends FSMSystem<VisionFSMSystem.VisionState> {
 	private boolean localized;
 	private boolean lastHeadingFromTags;
 	private int seedCount;
+	private int updateCount;
 
 	/**
 	 * Create a vision FSM bound to a drivetrain's heading, yaw rate, and pose estimator.
@@ -280,7 +284,9 @@ public class VisionFSMSystem extends FSMSystem<VisionFSMSystem.VisionState> {
 		boolean cameraHasTarget = LimelightHelpers.getTV(config.limelightName());
 		boolean fused = fuseIfValid(estimate, tagPoseEstimate, cameraHasTarget);
 		setCurrentState(nextState(input));
-		logResult(estimate, lastRejectionReason, fused, cameraHasTarget);
+		if (++updateCount % LOG_DIVISOR == 0) {
+			logResult(estimate, lastRejectionReason, fused, cameraHasTarget);
+		}
 	}
 
 	@Override

@@ -100,22 +100,22 @@ controller disconnect, and at shutdown. Make it safe to call many times.
 `FSMSystem.setStateCommand(state)` returns a one-shot command. It sets the state when the
 command starts, then finishes. It does not wait for the mechanism to get there.
 
-Register the command in `Robot.initializeMechanisms()`, before the auto chooser loads:
+Register the commands in `Robot.initializeMechanisms()`, before the auto chooser loads. One
+call registers every state; the enum is the list, so a new state needs no new line:
 
 ```java
 @Override
 protected void initializeMechanisms() {
     ExampleFSMSystem example = new ExampleFSMSystem();
     registerMechanism(example);
-    NamedCommands.registerCommand("Example/Run",
-        example.setStateCommand(ExampleFSMSystem.FSMState.OTHER_STATE));
-    NamedCommands.registerCommand("Example/Stop",
-        example.setStateCommand(ExampleFSMSystem.FSMState.START_STATE));
+    NamedStateCommands.register("Example", example, ExampleFSMSystem.FSMState.class);
 }
 ```
 
-Then use `Example/Run` and `Example/Stop` as auto steps, or as **event markers** on a path.
-An event marker changes the state while the robot drives.
+The command name is the enum constant name. Then use `Example/START_STATE` and
+`Example/OTHER_STATE` as auto steps, or as **event markers** on a path. An event marker
+changes the state while the robot drives. Name each state as the action you want to see in
+the PathPlanner list.
 
 Two limits:
 
@@ -124,8 +124,9 @@ Two limits:
   setters in the same tick.
 
 To check this path, use `TestFSMSystem`. It has five states and no motor.
-`PathPlannerAutoSystem` registers `Test/State1` to `Test/State5` before the autos load. Add
-those names to an auto, then watch `TestFSM/State` on SmartDashboard.
+`Robot.initializeMechanisms()` registers it and `Test/TEST_STATE_1` to
+`Test/TEST_STATE_5` before the autos load. Add those names to an auto, then watch
+`TestFSM/State` on SmartDashboard.
 
 `setState(state)` does the same thing from Java code.
 
@@ -139,7 +140,8 @@ itself.
 
 ## Tested status
 
-The state command path is tested on the robot with `TestFSMSystem`: a PathPlanner auto sets
-`Test/State1` to `Test/State5`, and `TestFSM/State` changes while the path runs. A real
-mechanism with a motor and limit switches has not run an auto yet. Test your own mechanism at
-low power first.
+The state command path is tested on the robot with `TestFSMSystem`. Those runs used the old
+`Test/State1` to `Test/State5` names, and `TestFSM/State` changed while the path ran. The
+enum-derived names (`Test/TEST_STATE_1` to `Test/TEST_STATE_5`) and `NamedStateCommands` have
+not run on the robot yet. A real mechanism with a motor and limit switches has not run an
+auto yet. Test your own mechanism at low power first.

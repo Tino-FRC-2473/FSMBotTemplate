@@ -64,6 +64,7 @@ public class DrivetrainFSMSystem extends FSMSystem<DrivetrainFSMSystem.DriveStat
 	private final CommandSwerveDrivetrain drivetrain;
 	private final Config config;
 	private final Function<Input, DriveInput> inputMapper;
+	private DriveState lastLoggedState;
 
 	/**
 	 * Create the drive FSM and immediately command a safe stopped state.
@@ -90,7 +91,7 @@ public class DrivetrainFSMSystem extends FSMSystem<DrivetrainFSMSystem.DriveStat
 	public void reset() {
 		setCurrentState(DriveState.STOPPED);
 		drivetrain.stop();
-		Logger.recordOutput(STATE_LOG_KEY, DriveState.STOPPED.toString());
+		logStateIfChanged();
 	}
 
 	/**
@@ -127,7 +128,7 @@ public class DrivetrainFSMSystem extends FSMSystem<DrivetrainFSMSystem.DriveStat
 			left * config.maxLinearSpeedMetersPerSecond(),
 			rotation * config.maxAngularSpeedRadiansPerSecond());
 		setCurrentState(DriveState.DRIVING);
-		Logger.recordOutput(STATE_LOG_KEY, DriveState.DRIVING.toString());
+		logStateIfChanged();
 	}
 
 	/**
@@ -184,7 +185,16 @@ public class DrivetrainFSMSystem extends FSMSystem<DrivetrainFSMSystem.DriveStat
 	private void commandStop() {
 		drivetrain.stop();
 		setCurrentState(DriveState.STOPPED);
-		Logger.recordOutput(STATE_LOG_KEY, DriveState.STOPPED.toString());
+		logStateIfChanged();
+	}
+
+	/** Write the state log only when the value changes; a repeat write costs the loop time. */
+	private void logStateIfChanged() {
+		DriveState state = getCurrentState();
+		if (state != lastLoggedState) {
+			lastLoggedState = state;
+			Logger.recordOutput(STATE_LOG_KEY, state.toString());
+		}
 	}
 
 	static double applyDeadbandAndClamp(double value, double deadband) {
