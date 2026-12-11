@@ -49,9 +49,9 @@ lowering `MAX_LINEAR_SPEED_SCALE` lowers rotation proportionally.
 | Value | Source | Default |
 | --- | --- | --- |
 | Measured free speed | `TunerConstants.kSpeedAt12Volts` | generated |
-| Speed scale | `Constants.RobotIntegration.MAX_LINEAR_SPEED_SCALE` | `1.0` |
+| Speed scale | `RobotIntegrationConstants.MAX_LINEAR_SPEED_SCALE` | `1.0` |
 | Angular limit | derived from speed and module radius | derived |
-| Deadband | `Constants.RobotIntegration.DRIVER_DEADBAND` | `0.08` |
+| Deadband | `RobotIntegrationConstants.DRIVER_DEADBAND` | `0.08` |
 
 ## Inputs
 

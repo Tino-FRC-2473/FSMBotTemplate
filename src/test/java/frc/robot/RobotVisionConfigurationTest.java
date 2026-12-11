@@ -7,10 +7,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
+import frc.robot.constants.RobotIntegrationConstants;
+
 class RobotVisionConfigurationTest {
 	@Test
 	void limelightVisionIsEnabledForThisRobot() {
-		assertTrue(Constants.RobotIntegration.ENABLE_LIMELIGHT_VISION);
+		assertTrue(RobotIntegrationConstants.ENABLE_LIMELIGHT_VISION);
 	}
 
 	@Test

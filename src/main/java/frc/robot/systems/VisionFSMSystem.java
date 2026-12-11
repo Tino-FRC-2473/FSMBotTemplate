@@ -14,7 +14,7 @@ import edu.wpi.first.math.geometry.Transform3d;
 import edu.wpi.first.math.numbers.N1;
 import edu.wpi.first.math.numbers.N3;
 import edu.wpi.first.wpilibj.Timer;
-import frc.robot.Constants.VisionDefaults;
+import frc.robot.constants.VisionConstants;
 import frc.robot.input.Input;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 import frc.robot.imported.LimelightHelpers;
@@ -135,12 +135,12 @@ public class VisionFSMSystem extends FSMSystem<VisionFSMSystem.VisionState> {
 				pipeline,
 				false,
 				new Transform3d(),
-				VisionDefaults.MAX_MEASUREMENT_AGE_SECONDS,
-				VisionDefaults.MAX_FUTURE_TIMESTAMP_SECONDS,
-				VisionDefaults.MAX_TAG_AMBIGUITY,
-				VisionDefaults.MAX_AVERAGE_TAG_DISTANCE_METERS,
+				VisionConstants.MAX_MEASUREMENT_AGE_SECONDS,
+				VisionConstants.MAX_FUTURE_TIMESTAMP_SECONDS,
+				VisionConstants.MAX_TAG_AMBIGUITY,
+				VisionConstants.MAX_AVERAGE_TAG_DISTANCE_METERS,
 				null,
-				VisionDefaults.MEGATAG2_STD_DEVS,
+				VisionConstants.MEGATAG2_STD_DEVS,
 				UnaryOperator.identity());
 		}
 	}
@@ -233,7 +233,7 @@ public class VisionFSMSystem extends FSMSystem<VisionFSMSystem.VisionState> {
 		this.headingStdDevs = VecBuilder.fill(
 			this.config.measurementStdDevs().get(0, 0),
 			this.config.measurementStdDevs().get(1, 0),
-			VisionDefaults.HEADING_STD_DEV_RADIANS);
+			VisionConstants.HEADING_STD_DEV_RADIANS);
 
 		// Use the AprilTag pipeline, and let the pipeline turn the LEDs on and off.
 		LimelightHelpers.setPipelineIndex(config.limelightName(), config.aprilTagPipeline());
@@ -350,7 +350,7 @@ public class VisionFSMSystem extends FSMSystem<VisionFSMSystem.VisionState> {
 	// would discard a frame this validator already accepted.
 	private static double fuseTimestamp(double timestampSeconds) {
 		return Math.min(
-			timestampSeconds, Timer.getFPGATimestamp() - VisionDefaults.FUSE_MARGIN_SECONDS);
+			timestampSeconds, Timer.getFPGATimestamp() - VisionConstants.FUSE_MARGIN_SECONDS);
 	}
 
 	private RejectionReason validateIncoming(PoseEstimate estimate, boolean cameraHasTarget) {
@@ -427,9 +427,9 @@ public class VisionFSMSystem extends FSMSystem<VisionFSMSystem.VisionState> {
 	public static boolean isSeedQualitySufficient(PoseEstimate estimate) {
 		Objects.requireNonNull(estimate, "estimate");
 		// Several tags are always well constrained; a lone tag only when it is close enough.
-		return estimate.tagCount >= VisionDefaults.MIN_SEED_TAGS
+		return estimate.tagCount >= VisionConstants.MIN_SEED_TAGS
 			&& (estimate.tagCount > 1 || (Double.isFinite(estimate.avgTagDist)
-				&& estimate.avgTagDist <= VisionDefaults.MAX_SEED_TAG_DISTANCE_METERS));
+				&& estimate.avgTagDist <= VisionConstants.MAX_SEED_TAG_DISTANCE_METERS));
 	}
 
 	/**

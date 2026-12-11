@@ -32,7 +32,7 @@ When you replace the file, make these three edits again. Then check the signs on
 ## 3. CAN IDs
 
 The drivetrain CAN IDs, encoder offsets, module positions, and gains all live in
-`TunerConstants`. Do not copy them into `Constants.java`.
+`TunerConstants`. Do not copy them into the `constants` package.
 
 Add your mechanism IDs to `frc.robot.HardwareMap` and read them from there. The template
 keeps one example line for you to copy.
@@ -63,4 +63,4 @@ files. Remove the call only if you need signal logs.
 ## 7. Controllers
 
 Driver Xbox: Driver Station USB port 0. Mechanism Xbox: port 1. Change the ports in
-`Constants.RobotIntegration`.
+`frc.robot.constants.RobotIntegrationConstants`.

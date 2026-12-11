@@ -16,7 +16,7 @@ Stick response is linear. Each axis gets its own deadband.
 
 ## Ports and settings
 
-All of these are in `Constants.RobotIntegration`:
+All of these are in `frc.robot.constants.RobotIntegrationConstants`:
 
 | Name | Default | Meaning |
 | --- | --- | --- |

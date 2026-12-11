@@ -15,7 +15,7 @@ import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
-import frc.robot.Constants;
+import frc.robot.constants.AutonomousConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 
 /** PathPlanner owns drive output only during autonomous; teleop remains manually ticked. */
@@ -47,8 +47,8 @@ public final class PathPlannerAutoSystem {
 			drivetrain::getRobotRelativeSpeeds,
 			drivetrain::driveRobotRelative,
 			new PPHolonomicDriveController(
-				new PIDConstants(Constants.Autonomous.TRANSLATION_KP, 0.0, 0.0),
-				new PIDConstants(Constants.Autonomous.ROTATION_KP, 0.0, 0.0)),
+				new PIDConstants(AutonomousConstants.TRANSLATION_KP, 0.0, 0.0),
+				new PIDConstants(AutonomousConstants.ROTATION_KP, 0.0, 0.0)),
 			config,
 			() -> shouldFlipPaths(DriverStation.getAlliance()),
 			drivetrain);
@@ -124,7 +124,7 @@ public final class PathPlannerAutoSystem {
 			}
 			if (!DriverStation.isAutonomousEnabled()
 				|| !activeCommand.isScheduled()
-				|| autoTimer.hasElapsed(Constants.Autonomous.TIMEOUT_SECONDS)) {
+				|| autoTimer.hasElapsed(AutonomousConstants.TIMEOUT_SECONDS)) {
 				cancel();
 				return;
 			}

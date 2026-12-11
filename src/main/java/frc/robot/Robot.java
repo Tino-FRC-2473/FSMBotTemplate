@@ -26,6 +26,8 @@ import java.util.Objects;
 import java.util.function.Supplier;
 
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+import frc.robot.constants.RobotIntegrationConstants;
+import frc.robot.constants.VisionConstants;
 import frc.robot.generated.TunerConstants;
 import frc.robot.input.Input;
 import frc.robot.input.InputTypes.ButtonInput;
@@ -145,9 +147,9 @@ public class Robot extends LoggedRobot {
 			initializedDrivetrain = TunerConstants.createDrivetrain();
 			DrivetrainFSMSystem.Config driveConfig = DrivetrainFSMSystem.configFromGeometry(
 				TunerConstants.kSpeedAt12Volts.in(Units.MetersPerSecond),
-				Constants.RobotIntegration.MAX_LINEAR_SPEED_SCALE,
+				RobotIntegrationConstants.MAX_LINEAR_SPEED_SCALE,
 				initializedDrivetrain.getMaximumModuleRadiusMeters(),
-				Constants.RobotIntegration.DRIVER_DEADBAND);
+				RobotIntegrationConstants.DRIVER_DEADBAND);
 
 			drivetrain = initializedDrivetrain;
 			drivetrainFSM = new DrivetrainFSMSystem(
@@ -185,7 +187,7 @@ public class Robot extends LoggedRobot {
 
 		try {
 			visionFSM = createVisionIfEnabled(
-				Constants.RobotIntegration.ENABLE_LIMELIGHT_VISION,
+				RobotIntegrationConstants.ENABLE_LIMELIGHT_VISION,
 				() -> new VisionFSMSystem(drivetrain, getVisionConfig()));
 		} catch (RuntimeException error) {
 			visionFSM = null;
@@ -222,14 +224,14 @@ public class Robot extends LoggedRobot {
 
 	/**
 	 * Camera settings used only when
-	 * {@link Constants.RobotIntegration#ENABLE_LIMELIGHT_VISION} is true.
+	 * {@link RobotIntegrationConstants#ENABLE_LIMELIGHT_VISION} is true.
 	 * @return default camera configuration for the configured Limelight
 	 */
 	protected VisionFSMSystem.Config getVisionConfig() {
 		// Defaults assume the camera mounting transform is configured in Limelight Web UI.
 		return VisionFSMSystem.Config.defaults(
-			Constants.RobotIntegration.LIMELIGHT_NAME,
-			Constants.RobotIntegration.APRILTAG_PIPELINE);
+			RobotIntegrationConstants.LIMELIGHT_NAME,
+			RobotIntegrationConstants.APRILTAG_PIPELINE);
 	}
 
 	@Override
@@ -419,7 +421,7 @@ public class Robot extends LoggedRobot {
 				lastVisionFailure = detail;
 				report("Limelight read failed. The robot will try again next loop. " + detail);
 			}
-			if (visionReadFailures >= Constants.VisionDefaults.MAX_CONSECUTIVE_READ_FAILURES) {
+			if (visionReadFailures >= VisionConstants.MAX_CONSECUTIVE_READ_FAILURES) {
 				visionFSM = null;
 				report(
 					"Limelight vision stopped after repeated read failures. Drive still "

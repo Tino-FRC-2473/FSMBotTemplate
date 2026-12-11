@@ -4,7 +4,7 @@
 estimator. It is not a shared mechanism: `Robot` ticks it once per loop in every mode, and
 a vision error never stops the drive.
 
-Vision is **on** in this template. `Constants.RobotIntegration.ENABLE_LIMELIGHT_VISION` is
+Vision is **on** in this template. `RobotIntegrationConstants.ENABLE_LIMELIGHT_VISION` is
 `true`, the camera name is `limelight-four`, and the AprilTag pipeline is `0`.
 
 ## Tested status
@@ -75,7 +75,7 @@ A frame is accepted only if all of these hold:
 | New | timestamp greater than the last one | — |
 
 A frame that fails still uses up its timestamp, so the same frame is never tried twice. The
-values are in `Constants.VisionDefaults` and in `VisionFSMSystem.Config`.
+values are in `VisionConstants` and in `VisionFSMSystem.Config`.
 
 ## First fix and seeding
 

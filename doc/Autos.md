@@ -56,7 +56,7 @@ The template cancels the auto and stops the drivetrain when:
 
 - the routine finishes;
 - you disable the robot or change mode;
-- **15 seconds** pass (`Constants.Autonomous.TIMEOUT_SECONDS`).
+- **15 seconds** pass (`AutonomousConstants.TIMEOUT_SECONDS`).
 
 **Red and blue**: PathPlanner flips the paths for the red alliance. An unknown alliance is
 treated as blue, so check the Driver Station alliance before you enable.
@@ -67,7 +67,7 @@ treated as blue, so check the Driver Station alliance before you enable.
 2. Turn on **Reset Odometry** in the auto, so PathPlanner sets the starting pose.
 3. Keep the last path end velocity at zero for the first test.
 4. Start with low path limits, for example 0.5 m/s and 0.5 m/s².
-5. Tune `Constants.Autonomous.TRANSLATION_KP` and `ROTATION_KP` on the robot.
+5. Tune `AutonomousConstants.TRANSLATION_KP` and `ROTATION_KP` on the robot.
 
 To change a mechanism state during a path, add an event marker with a registered named
 command. See [`Mechanisms.md`](Mechanisms.md).

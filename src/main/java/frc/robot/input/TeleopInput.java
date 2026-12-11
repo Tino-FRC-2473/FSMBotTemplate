@@ -1,7 +1,7 @@
 package frc.robot.input;
 
 import edu.wpi.first.wpilibj.XboxController;
-import frc.robot.Constants;
+import frc.robot.constants.RobotIntegrationConstants;
 import frc.robot.input.InputTypes.AxialInput;
 import frc.robot.input.InputTypes.ButtonInput;
 
@@ -12,8 +12,8 @@ public final class TeleopInput extends Input {
 
 	/** Open both configured Xbox controllers. */
 	public TeleopInput() {
-		driver = new XboxController(Constants.RobotIntegration.DRIVER_CONTROLLER_PORT);
-		mechanism = new XboxController(Constants.RobotIntegration.MECHANISM_CONTROLLER_PORT);
+		driver = new XboxController(RobotIntegrationConstants.DRIVER_CONTROLLER_PORT);
+		mechanism = new XboxController(RobotIntegrationConstants.MECHANISM_CONTROLLER_PORT);
 	}
 
 	/** Synchronize at teleop entry; held buttons must release before becoming active. */

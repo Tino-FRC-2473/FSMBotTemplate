@@ -10,7 +10,7 @@ import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Transform3d;
 import java.util.function.UnaryOperator;
-import frc.robot.Constants.VisionDefaults;
+import frc.robot.constants.VisionConstants;
 import frc.robot.imported.LimelightHelpers.PoseEstimate;
 import frc.robot.imported.LimelightHelpers.RawFiducial;
 import frc.robot.systems.VisionFSMSystem.Config;
@@ -56,7 +56,7 @@ class VisionFSMSystemTest {
 			0.2,
 			6.0,
 			new FieldBounds(0.0, 16.0, 0.0, 8.0),
-			VisionDefaults.MEGATAG2_STD_DEVS,
+			VisionConstants.MEGATAG2_STD_DEVS,
 			UnaryOperator.identity());
 
 		assertEquals(RejectionReason.NONE,
