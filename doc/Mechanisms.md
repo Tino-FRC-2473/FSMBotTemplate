@@ -24,7 +24,10 @@ public class ExampleFSMSystem extends FSMSystem<ExampleFSMSystem.FSMState> {
 
     @Override
     protected FSMState nextState(Input input) {
-        if (input != null && input.getButtonValue(ButtonInput.MY_BUTTON)) {
+        if (input == null) {
+            return getCurrentState(); // auto: hold the state a command set
+        }
+        if (input.getButtonValue(ButtonInput.MY_BUTTON)) {
             return FSMState.OTHER_STATE;
         }
         return FSMState.START_STATE;
@@ -75,14 +78,19 @@ Two limits:
 - A second setter can replace the state before the mechanism writes its output. Do not stack
   setters in the same tick.
 
+To check this path without hardware, use `TestFSMSystem`. It has five states and no motor.
+`PathPlannerAutoSystem` registers `Test/State1` to `Test/State5` before the autos load. Add
+those names to an auto, then watch `TestFSM/State` on SmartDashboard.
+
 `setState(state)` does the same thing from Java code.
 
 ## Copy the example
 
-`doc/examples/ExampleFSMSystem.java` is a full example. It sits outside `src/main/java`, so it
-is not compiled, not deployed, and not checked by checkstyle. Copy it into
-`src/main/java/frc/robot/systems/`, rename the class and the state enum, and replace the motor
-with real hardware.
+`src/main/java/frc/robot/systems/ExampleFSMSystem.java` is a full example. It compiles with
+the robot code, but nothing creates it until you register it. Copy the file into the same
+folder, rename the class and the state enum, change the state handlers, and replace the motor
+with your hardware. Put your device IDs in `HardwareMap`. Do not change the example file
+itself.
 
 ## Tested status
 

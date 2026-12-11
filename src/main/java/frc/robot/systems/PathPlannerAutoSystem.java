@@ -4,6 +4,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 import com.pathplanner.lib.auto.AutoBuilder;
+import com.pathplanner.lib.auto.NamedCommands;
 import com.pathplanner.lib.config.PIDConstants;
 import com.pathplanner.lib.config.RobotConfig;
 import com.pathplanner.lib.controllers.PPHolonomicDriveController;
@@ -52,8 +53,28 @@ public final class PathPlannerAutoSystem {
 			config,
 			() -> shouldFlipPaths(DriverStation.getAlliance()),
 			drivetrain);
+		// Named commands must exist before buildAutoChooser() loads the auto files.
+		registerTestCommands();
 		return new PathPlannerAutoSystem(
 			AutoBuilder.buildAutoChooser(), drivetrain::stop, resetMechanisms);
+	}
+
+	/**
+	 * Register one named command for each state of the hardware-free test mechanism.
+	 * The test system is not a robot mechanism; it only holds a state for the dashboard.
+	 */
+	private static void registerTestCommands() {
+		TestFSMSystem test = new TestFSMSystem();
+		NamedCommands.registerCommand("Test/State1",
+			test.setStateCommand(TestFSMSystem.FSMState.TEST_STATE_1));
+		NamedCommands.registerCommand("Test/State2",
+			test.setStateCommand(TestFSMSystem.FSMState.TEST_STATE_2));
+		NamedCommands.registerCommand("Test/State3",
+			test.setStateCommand(TestFSMSystem.FSMState.TEST_STATE_3));
+		NamedCommands.registerCommand("Test/State4",
+			test.setStateCommand(TestFSMSystem.FSMState.TEST_STATE_4));
+		NamedCommands.registerCommand("Test/State5",
+			test.setStateCommand(TestFSMSystem.FSMState.TEST_STATE_5));
 	}
 
 	// Separate command lifecycle from CAN hardware so stops and cancellation can be tested.

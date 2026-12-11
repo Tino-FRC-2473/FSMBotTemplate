@@ -6,21 +6,25 @@ package frc.robot.systems;
 import com.revrobotics.spark.SparkMax;
 
 // Robot Imports
+import frc.robot.HardwareMap;
 import frc.robot.input.Input;
 import frc.robot.motors.SparkMaxWrapper;
 
-/** Example mechanism with the same states and output handlers in teleop and autonomous. */
+/**
+ * Example mechanism with one motor and two states.
+ * Duplicate this file, rename the class and its state enum, and write the code for your
+ * mechanism in the copy. Keep this file unchanged so the example stays correct.
+ */
 public class ExampleFSMSystem extends FSMSystem<ExampleFSMSystem.FSMState> {
+	/** States for the example mechanism. */
 	public enum FSMState {
 		START_STATE,
 		OTHER_STATE
 	}
+
 	/* ======================== Constants ======================== */
 
 	private static final float MOTOR_RUN_POWER = 0.1f;
-	// Example CAN ID only. Change it to the real ID for your mechanism, and move the ID
-	// into frc.robot.HardwareMap so it lives in one place.
-	private static final int CAN_ID_EXAMPLE_MOTOR = 10;
 
 	/* ======================== Private variables ======================== */
 
@@ -37,8 +41,9 @@ public class ExampleFSMSystem extends FSMSystem<ExampleFSMSystem.FSMState> {
 	public ExampleFSMSystem() {
 		// Perform hardware init using a wrapper class
 		// this is so we can see motor outputs during simulation
-		exampleMotor = new SparkMaxWrapper(CAN_ID_EXAMPLE_MOTOR,
-										SparkMax.MotorType.kBrushless);
+		exampleMotor = new SparkMaxWrapper(
+			HardwareMap.CAN_ID_EXAMPLE_MOTOR,
+			SparkMax.MotorType.kBrushless);
 
 		// Reset state machine
 		reset();
@@ -78,13 +83,18 @@ public class ExampleFSMSystem extends FSMSystem<ExampleFSMSystem.FSMState> {
 
 	@Override
 	protected FSMState nextState(Input input) {
+		// In auto there is no controller input. Keep the state that the auto set with a
+		// command, so it runs until another command changes it. Put sensor or timer
+		// transitions above this line if the mechanism needs them in auto.
+		if (input == null) {
+			return getCurrentState();
+		}
+
 		switch (getCurrentState()) {
 			case START_STATE:
-				if (input != null) {
-					return FSMState.OTHER_STATE;
-				} else {
-					return FSMState.START_STATE;
-				}
+				// Example only: any controller input moves to OTHER_STATE.
+				// Use a button from frc.robot.input.InputTypes in your own system.
+				return FSMState.OTHER_STATE;
 
 			case OTHER_STATE:
 				return FSMState.OTHER_STATE;

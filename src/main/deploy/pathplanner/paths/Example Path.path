@@ -3,96 +3,65 @@
   "waypoints": [
     {
       "anchor": {
-        "x": 3.670176793981482,
-        "y": 4.460025028935185
+        "x": 1.9565609085648155,
+        "y": 3.8881636284722223
       },
       "prevControl": null,
       "nextControl": {
-        "x": 3.8669934641304797,
-        "y": 4.614178194168535
+        "x": 1.3570118634259267,
+        "y": 5.0441555989583335
       },
       "isLocked": false,
       "linkedName": null
     },
     {
       "anchor": {
-        "x": 2.3060682146990747,
-        "y": 5.513992621527778
+        "x": 4.597384837962964,
+        "y": 5.582686848958333
       },
       "prevControl": {
-        "x": 2.3267799453457507,
-        "y": 4.60783126863401
+        "x": 3.597652038132439,
+        "y": 5.605802405257339
       },
       "nextControl": {
-        "x": 2.2956182443293813,
-        "y": 5.971190498877569
+        "x": 5.689865813078704,
+        "y": 5.557426793981481
       },
       "isLocked": false,
       "linkedName": null
     },
     {
       "anchor": {
-        "x": 3.4340444878472227,
-        "y": 6.417252821180556
+        "x": 6.468859664351852,
+        "y": 4.011314597800926
       },
       "prevControl": {
-        "x": 2.726874494052162,
-        "y": 6.311657814409715
-      },
-      "nextControl": {
-        "x": 3.7111732013894785,
-        "y": 6.458633830894847
-      },
-      "isLocked": false,
-      "linkedName": null
-    },
-    {
-      "anchor": {
-        "x": 5.5021540798611115,
-        "y": 6.175149956597222
-      },
-      "prevControl": {
-        "x": 5.024313945804805,
-        "y": 6.626372382841543
-      },
-      "nextControl": {
-        "x": 5.805045671006105,
-        "y": 5.889130702657071
-      },
-      "isLocked": false,
-      "linkedName": null
-    },
-    {
-      "anchor": {
-        "x": 5.741042028356482,
-        "y": 5.111078342013888
-      },
-      "prevControl": {
-        "x": 5.794716475992853,
-        "y": 5.47892948011991
-      },
-      "nextControl": {
-        "x": 5.688617358048529,
-        "y": 4.751792397084192
-      },
-      "isLocked": false,
-      "linkedName": null
-    },
-    {
-      "anchor": {
-        "x": 5.374344762731482,
-        "y": 3.9195254629629632
-      },
-      "prevControl": {
-        "x": 5.492759661187082,
-        "y": 4.330887634441942
+        "x": 7.419162615740742,
+        "y": 5.084768518518518
       },
       "nextControl": null,
       "isLocked": false,
       "linkedName": null
     }
   ],
-  "rotationTargets": [],
+  "rotationTargets": [
+    {
+      "waypointRelativePos": 0,
+      "rotationDegrees": 0.0
+    },
+    {
+      "waypointRelativePos": 0,
+      "rotationDegrees": 0.0
+    },
+    {
+      "waypointRelativePos": 0,
+      "rotationDegrees": 0.0
+    },
+    {
+      "waypointRelativePos": 0,
+      "rotationDegrees": 0.0
+    }
+  ],
   "constraintZones": [],
   "pointTowardsZones": [],
   "eventMarkers": [],
