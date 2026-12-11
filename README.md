@@ -21,10 +21,11 @@ help from an AI.
 | Drive inversion signs | Verified on the robot |
 | Vision by itself, with tags in view | Works on the robot |
 | Autos with no tags in view | Works on the robot |
-| Vision with tags in view **during an auto** | **Not tested** |
-| A mechanism auto on real hardware | **Not tested**; the state command path ran in simulation only |
+| Vision with tags in view **during an auto** | Works on the robot |
+| A mechanism auto with `TestFSMSystem` | Works on the robot |
+| A mechanism auto with a real mechanism | **Not tested yet** |
 
-Test the last two before you trust them.
+Test your own mechanism at low power before you trust it in an auto.
 
 ## Defaults you must change
 

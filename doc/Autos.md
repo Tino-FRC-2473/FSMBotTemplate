@@ -3,6 +3,12 @@
 Autos use PathPlannerLib and come from the PathPlanner GUI. The template ships `Example Auto`,
 which follows `Example Path`.
 
+## Tested on the robot
+
+Autos have run on the robot with `TestFSMSystem`: the named commands `Test/State1` to
+`Test/State5` changed `TestFSM/State` while the path ran. Autos have also run with AprilTags
+in view during the path. Watch `TestFSM/State` on SmartDashboard.
+
 ## Physics values are starting points
 
 `src/main/deploy/pathplanner/settings.json` holds the robot physics that PathPlanner uses to

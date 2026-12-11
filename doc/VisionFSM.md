@@ -13,9 +13,10 @@ Vision is **on** in this template. `Constants.RobotIntegration.ENABLE_LIMELIGHT_
 | --- | --- |
 | Vision alone, tags in view | Works on the robot |
 | Drive and autos with no tags in view | Works on the robot |
-| **Tags in view while an auto runs** | **Not tested** |
+| **Tags in view while an auto runs** | Works on the robot |
 
-Test the third case before you rely on it.
+All three cases are tested on the robot. If you change the camera mount or the field, check
+`Vision/Accepted` and `Vision/Camera/HasTarget` again.
 
 ## States
 

@@ -41,6 +41,51 @@ public class ExampleFSMSystem extends FSMSystem<ExampleFSMSystem.FSMState> {
 }
 ```
 
+## `input` can be null
+
+`input` is null during an auto, when the mechanism controller is disconnected, and when
+`reset()` calls `update(null)`. A button read on a null `input` throws an exception. Set
+`hasInput` once, and check it before every button read:
+
+```java
+@Override
+protected IntakeFSMState nextState(Input input) {
+    // Auto, disabled, or no mechanism controller: there are no buttons to read.
+    // Keep the state the auto set. Limit switches still finish a fold.
+    boolean hasInput = input != null;
+
+    switch (getCurrentState()) {
+        case IDLE_IN_STATE:
+            if (hasInput && input.getButtonPressed(ButtonInput.FOLD_OUT_BUTTON)) {
+                return IntakeFSMState.FOLD_OUT_STATE;
+            }
+            if (hasInput && input.getButtonPressed(ButtonInput.PARTIAL_OUT_BUTTON)) {
+                return IntakeFSMState.PARTIAL_OUT_STATE;
+            }
+            return IntakeFSMState.IDLE_IN_STATE;
+
+        case FOLD_OUT_STATE:
+            if (isBottomLimitReached()) {
+                return IntakeFSMState.IDLE_OUT_STATE;
+            }
+            if (hasInput && input.getButtonPressed(ButtonInput.FOLD_IN_BUTTON)) {
+                return IntakeFSMState.FOLD_IN_STATE;
+            }
+            return IntakeFSMState.FOLD_OUT_STATE;
+
+        default:
+            throw new IllegalStateException("Invalid state: " + getCurrentState());
+    }
+}
+```
+
+Do not return early when `input` is null. Then the limit switch transitions above still run,
+and an auto can finish a fold. Put every button read behind `hasInput &&`. The example above
+is the team intake; use your own state enum and button names.
+
+The first example on this page returns early on null input. That is safe, but it stops sensor
+transitions in auto. Use `hasInput` when a limit switch must finish a move.
+
 ## The reset contract
 
 `reset()` must set the safe state **and** write the safe output at once. If it changes only
@@ -78,7 +123,7 @@ Two limits:
 - A second setter can replace the state before the mechanism writes its output. Do not stack
   setters in the same tick.
 
-To check this path without hardware, use `TestFSMSystem`. It has five states and no motor.
+To check this path, use `TestFSMSystem`. It has five states and no motor.
 `PathPlannerAutoSystem` registers `Test/State1` to `Test/State5` before the autos load. Add
 those names to an auto, then watch `TestFSM/State` on SmartDashboard.
 
@@ -94,6 +139,7 @@ itself.
 
 ## Tested status
 
-The state command path is proven in **simulation** only: a test path with an event marker sets
-a mechanism state while the path runs. No mechanism has run an auto on the real robot yet.
-Test it with one mechanism at low power first.
+The state command path is tested on the robot with `TestFSMSystem`: a PathPlanner auto sets
+`Test/State1` to `Test/State5`, and `TestFSM/State` changes while the path runs. A real
+mechanism with a motor and limit switches has not run an auto yet. Test your own mechanism at
+low power first.
