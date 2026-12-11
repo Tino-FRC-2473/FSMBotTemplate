@@ -58,7 +58,7 @@ public class Robot extends LoggedRobot {
 	public Robot() {
 		// Logging is off because it crashed robot code once. Leave it off until you test
 		// it on your robot, then uncomment the next line.
-		//configureLogging();
+		configureLogging();
 	}
 
 	/** Start AdvantageKit once before any robot devices are initialized. */
@@ -67,9 +67,6 @@ public class Robot extends LoggedRobot {
 			return;
 		}
 		Logger.recordMetadata("Project", "FRC Swerve Robot");
-		if (RobotBase.isReal()) {
-			Logger.addDataReceiver(new WPILOGWriter());
-		}
 		Logger.addDataReceiver(new NT4Publisher());
 		Logger.start();
 		loggingConfigured = true;
