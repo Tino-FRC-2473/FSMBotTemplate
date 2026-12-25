@@ -30,7 +30,7 @@ public class ExampleFSMSystem extends FSMSystem<ExampleFSMSystem.FSMState> {
 
 	// Hardware devices should be owned by one and only one system. They must
 	// be private to their owner system and may not be used elsewhere.
-	private SparkMax exampleMotor;
+	private SparkMaxWrapper exampleMotor;
 
 	/* ======================== Constructor ======================== */
 	/**

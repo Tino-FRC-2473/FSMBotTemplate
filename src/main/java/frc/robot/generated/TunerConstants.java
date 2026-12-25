@@ -1,6 +1,6 @@
 package frc.robot.generated;
 
-import static edu.wpi.first.units.Units.*;
+import static org.wpilib.units.Units.*;
 
 import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.configs.*;
@@ -9,10 +9,10 @@ import com.ctre.phoenix6.signals.*;
 import com.ctre.phoenix6.swerve.*;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants.*;
 
-import edu.wpi.first.math.Matrix;
-import edu.wpi.first.math.numbers.N1;
-import edu.wpi.first.math.numbers.N3;
-import edu.wpi.first.units.measure.*;
+import org.wpilib.math.linalg.Matrix;
+import org.wpilib.math.numbers.N1;
+import org.wpilib.math.numbers.N3;
+import org.wpilib.units.measure.*;
 
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 
@@ -41,9 +41,11 @@ public class TunerConstants {
     private static final ClosedLoopOutputType kDriveClosedLoopOutput = ClosedLoopOutputType.Voltage;
 
     // The type of motor used for the drive motor
-    private static final DriveMotorArrangement kDriveMotorType = DriveMotorArrangement.TalonFX_Integrated;
+    private static final DriveMotorArrangement kDriveMotorType =
+        DriveMotorArrangement.TalonFX_Integrated_KrakenX60;
     // The type of motor used for the drive motor
-    private static final SteerMotorArrangement kSteerMotorType = SteerMotorArrangement.TalonFX_Integrated;
+    private static final SteerMotorArrangement kSteerMotorType =
+        SteerMotorArrangement.TalonFX_Integrated_KrakenX60;
 
     // The remote sensor feedback type to use for the steer motors;
     // When not Pro-licensed, Fused*/Sync* automatically fall back to Remote*
@@ -92,7 +94,7 @@ public class TunerConstants {
     private static final boolean kInvertLeftSide = false;
     private static final boolean kInvertRightSide = true;
 
-    private static final int kPigeonId = 1;
+    public static final int kPigeonId = 1;
 
     // These are only used for simulation
     private static final MomentOfInertia kSteerInertia = KilogramSquareMeters.of(0.01);
@@ -102,9 +104,10 @@ public class TunerConstants {
     private static final Voltage kDriveFrictionVoltage = Volts.of(0.2);
 
     public static final SwerveDrivetrainConstants DrivetrainConstants = new SwerveDrivetrainConstants()
-            .withCANBusName(kCANBus.getName())
-            .withPigeon2Id(kPigeonId)
-            .withPigeon2Configs(pigeonConfigs);
+            .withNetwork(kCANBus)
+            .withPigeonType(SwerveDrivetrainConstants.PigeonArrangement.Pigeon2)
+            .withPigeonId(kPigeonId)
+            .withPigeonConfigs(pigeonConfigs);
 
     private static final SwerveModuleConstantsFactory<TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration> ConstantCreator =
         new SwerveModuleConstantsFactory<TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration>()
@@ -210,7 +213,8 @@ public class TunerConstants {
     /**
      * Swerve Drive class utilizing CTR Electronics' Phoenix 6 API with the selected device types.
      */
-    public static class TunerSwerveDrivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder> {
+    public static class TunerSwerveDrivetrain
+        extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder, Pigeon2> {
         /**
          * Constructs a CTRE SwerveDrivetrain using the specified constants.
          * <p>
@@ -226,7 +230,7 @@ public class TunerConstants {
             SwerveModuleConstants<?, ?, ?>... modules
         ) {
             super(
-                TalonFX::new, TalonFX::new, CANcoder::new,
+                TalonFX::new, TalonFX::new, CANcoder::new, Pigeon2::new,
                 drivetrainConstants, modules
             );
         }
@@ -250,7 +254,7 @@ public class TunerConstants {
             SwerveModuleConstants<?, ?, ?>... modules
         ) {
             super(
-                TalonFX::new, TalonFX::new, CANcoder::new,
+                TalonFX::new, TalonFX::new, CANcoder::new, Pigeon2::new,
                 drivetrainConstants, odometryUpdateFrequency, modules
             );
         }
@@ -282,7 +286,7 @@ public class TunerConstants {
             SwerveModuleConstants<?, ?, ?>... modules
         ) {
             super(
-                TalonFX::new, TalonFX::new, CANcoder::new,
+                TalonFX::new, TalonFX::new, CANcoder::new, Pigeon2::new,
                 drivetrainConstants, odometryUpdateFrequency,
                 odometryStandardDeviation, visionStandardDeviation, modules
             );

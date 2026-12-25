@@ -3,8 +3,10 @@ package frc.robot.motors;
 import com.revrobotics.sim.SparkMaxSim;
 import com.revrobotics.spark.SparkMax;
 
-import edu.wpi.first.math.system.plant.DCMotor;
-import edu.wpi.first.wpilibj.RobotController;
+import static org.wpilib.units.Units.RadiansPerSecond;
+
+import org.wpilib.hardware.bus.CANPort;
+import org.wpilib.math.system.DCMotor;
 import frc.robot.Robot;
 
 /**
@@ -16,8 +18,6 @@ public class SparkMaxWrapper extends SparkMax implements LoggedMotor {
 	private final DCMotor configs;
 	private final SparkMaxSim motorSim;
 
-	public static final double LOOP_PERIOD_MS = 0.020;
-
 	private double targetVelocity = 0;
 
 	/**
@@ -27,7 +27,7 @@ public class SparkMaxWrapper extends SparkMax implements LoggedMotor {
 	 */
 	public SparkMaxWrapper(int deviceId, MotorType type) {
 		// Initialize motor
-		super(deviceId, type);
+		super(CANPort.CAN_S0, deviceId, type);
 		init();
 
 		// only allow brushless motors
@@ -49,7 +49,7 @@ public class SparkMaxWrapper extends SparkMax implements LoggedMotor {
 	 */
 	public SparkMaxWrapper(int deviceId, MotorType type, DCMotor motorConfigs) {
 		// Initialize motor
-		super(deviceId, type);
+		super(CANPort.CAN_S0, deviceId, type);
 		init();
 
 		// Create sim instance
@@ -60,16 +60,15 @@ public class SparkMaxWrapper extends SparkMax implements LoggedMotor {
 	@Override
 	public void updateSimState() {
 		// Update sim instance
-		motorSim.iterate(targetVelocity, RobotController.getBatteryVoltage(), LOOP_PERIOD_MS);
+		motorSim.iterate(RadiansPerSecond.of(targetVelocity));
 	}
 
-	@Override
 	public void set(double speed) {
 		// Set real motor speed
-		super.set(speed);
+		super.setThrottle(speed);
 
 		// Add speed to buffer for sim
-		this.targetVelocity = speed * configs.freeSpeedRadPerSec;
+		this.targetVelocity = speed * configs.freeSpeed;
 	}
 
 	@Override
@@ -81,39 +80,42 @@ public class SparkMaxWrapper extends SparkMax implements LoggedMotor {
 	public double getLoggedPosition() {
 		// Sim motor
 		if (Robot.isSimulation()) {
-			return motorSim.getPosition();
+			return motorSim.getState().position();
 		}
 
 		// Real motor
-		return this.getEncoder().getPosition();
+		return this.getEncoder().getPosition().get();
 	}
 
 	@Override
 	public double getLoggedVelocity() {
 		// Sim motor
 		if (Robot.isSimulation()) {
-			return motorSim.getVelocity();
+			return motorSim.getState().velocity();
 		}
 
 		// Real motor
-		return this.getEncoder().getVelocity();
+		return this.getEncoder().getVelocity().get();
 	}
 
 	@Override
 	public double getLoggedSetpoint() {
 		// Duty cycle on hardware, the simulated setpoint in simulation.
-		return Robot.isSimulation() ? motorSim.getSetpoint() : this.getAppliedOutput();
+		return Robot.isSimulation()
+			? motorSim.getState().setpoint() : this.getAppliedOutput().get();
 	}
 
 	@Override
 	public double getLoggedVoltage() {
 		return Robot.isSimulation()
-			? motorSim.getBusVoltage() : this.getAppliedOutput() * this.getBusVoltage();
+			? motorSim.getState().busVoltage()
+			: this.getAppliedOutput().get() * this.getBusVoltage().get();
 	}
 
 	@Override
 	public double getLoggedCurrent() {
-		return Robot.isSimulation() ? motorSim.getMotorCurrent() : this.getOutputCurrent();
+		return Robot.isSimulation()
+			? motorSim.getState().outputCurrent() : this.getOutputCurrent().get();
 	}
 
 }

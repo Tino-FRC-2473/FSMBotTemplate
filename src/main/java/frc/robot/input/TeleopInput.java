@@ -1,6 +1,6 @@
 package frc.robot.input;
 
-import edu.wpi.first.wpilibj.XboxController;
+import org.wpilib.driverstation.XboxController;
 import frc.robot.constants.RobotIntegrationConstants;
 import frc.robot.input.InputTypes.AxialInput;
 import frc.robot.input.InputTypes.ButtonInput;
@@ -49,7 +49,7 @@ public final class TeleopInput extends Input {
 
 	private boolean readButton(ButtonInput button) {
 		return switch (button) {
-			case DRIVETRAIN_RESEED -> driver.getStartButton();
+			case DRIVETRAIN_RESEED -> driver.getMenuButton();
 		};
 	}
 }

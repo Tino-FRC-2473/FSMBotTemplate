@@ -7,10 +7,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.pathplanner.lib.auto.NamedCommands;
-import edu.wpi.first.hal.HAL;
-import edu.wpi.first.wpilibj.simulation.DriverStationSim;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.CommandScheduler;
+import org.wpilib.hardware.hal.HAL;
+import org.wpilib.hardware.hal.RobotMode;
+import org.wpilib.simulation.DriverStationSim;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.CommandScheduler;
 import frc.robot.input.Input;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -56,10 +57,10 @@ class FSMSystemTest {
 
 	@BeforeEach
 	void enableAutonomous() {
-		assertTrue(HAL.initialize(500, 0));
+		assertTrue(HAL.initialize());
 		DriverStationSim.resetData();
 		DriverStationSim.setDsAttached(true);
-		DriverStationSim.setAutonomous(true);
+		DriverStationSim.setRobotMode(RobotMode.AUTONOMOUS);
 		DriverStationSim.setEnabled(true);
 		DriverStationSim.notifyNewData();
 		CommandScheduler.getInstance().enable();

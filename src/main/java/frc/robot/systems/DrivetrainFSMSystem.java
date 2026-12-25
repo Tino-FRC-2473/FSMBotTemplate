@@ -5,7 +5,7 @@ import java.util.function.Function;
 
 import org.littletonrobotics.junction.Logger;
 
-import edu.wpi.first.math.MathUtil;
+import org.wpilib.math.util.MathUtil;
 import frc.robot.input.Input;
 import frc.robot.input.InputTypes.AxialInput;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
@@ -201,6 +201,6 @@ public class DrivetrainFSMSystem extends FSMSystem<DrivetrainFSMSystem.DriveStat
 		if (!Double.isFinite(value)) {
 			return 0.0;
 		}
-		return MathUtil.applyDeadband(MathUtil.clamp(value, -1.0, 1.0), deadband);
+		return MathUtil.applyDeadband(Math.max(-1.0, Math.min(1.0, value)), deadband);
 	}
 }

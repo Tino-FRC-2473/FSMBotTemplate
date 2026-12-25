@@ -16,18 +16,22 @@ import com.pathplanner.lib.util.DriveFeedforwards;
 
 import org.littletonrobotics.junction.Logger;
 
-import edu.wpi.first.math.Matrix;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Rotation3d;
-import edu.wpi.first.math.geometry.Translation2d;
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
-import edu.wpi.first.math.numbers.N1;
-import edu.wpi.first.math.numbers.N3;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.Notifier;
-import edu.wpi.first.wpilibj.RobotController;
-import edu.wpi.first.wpilibj2.command.Subsystem;
+import org.wpilib.math.linalg.Matrix;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Rotation3d;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.math.kinematics.ChassisVelocities;
+import org.wpilib.math.kinematics.SwerveModuleVelocity;
+import org.wpilib.math.numbers.N1;
+import org.wpilib.math.numbers.N3;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.system.Notifier;
+import org.wpilib.system.RobotController;
+import org.wpilib.command2.Subsystem;
+import org.wpilib.units.Units;
 import frc.robot.generated.TunerConstants.TunerSwerveDrivetrain;
 
 /**
@@ -37,14 +41,13 @@ import frc.robot.generated.TunerConstants.TunerSwerveDrivetrain;
  */
 public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Subsystem {
 	private static final double SIM_LOOP_PERIOD_SECONDS = 0.005;
-	private static final Rotation2d BLUE_OPERATOR_FORWARD = Rotation2d.kZero;
-	private static final Rotation2d RED_OPERATOR_FORWARD = Rotation2d.k180deg;
+	private static final Rotation2d BLUE_OPERATOR_FORWARD = Rotation2d.ZERO;
 
 	private final SwerveRequest.FieldCentric fieldCentricRequest = new SwerveRequest.FieldCentric()
 		.withDriveRequestType(DriveRequestType.OpenLoopVoltage)
 		.withForwardPerspective(ForwardPerspectiveValue.OperatorPerspective);
-	private final SwerveRequest.ApplyRobotSpeeds autonomousRequest =
-		new SwerveRequest.ApplyRobotSpeeds().withDriveRequestType(DriveRequestType.Velocity);
+	private final SwerveRequest.ApplyRobotVelocity autonomousRequest =
+		new SwerveRequest.ApplyRobotVelocity().withDriveRequestType(DriveRequestType.Velocity);
 	private Notifier simNotifier;
 	private double lastSimTimeSeconds;
 	private static final double DETAILED_LOG_PERIOD_SECONDS = 0.05;
@@ -67,7 +70,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 		SwerveModuleConstants<?, ?, ?>... modules) {
 		super(drivetrainConstants, modules);
 		// Blue is the safe fallback until Driver Station alliance data arrives.
-		setOperatorPerspectiveForward(BLUE_OPERATOR_FORWARD);
+		setOperatorForwardDirectionCustom(BLUE_OPERATOR_FORWARD);
 		registerTelemetry(this::logDrivetrainTelemetry);
 		if (Utils.isSimulation()) {
 			startSimulationThread();
@@ -94,8 +97,8 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 	 * Measured chassis speeds in the robot frame, independent of alliance perspective.
 	 * @return measured robot-relative chassis speeds
 	 */
-	public ChassisSpeeds getRobotRelativeSpeeds() {
-		return getState().Speeds;
+	public ChassisVelocities getRobotRelativeSpeeds() {
+		return getState().Velocity;
 	}
 
 	/**
@@ -103,16 +106,16 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 	 * @param speeds robot-relative chassis speeds
 	 * @param feedforwards per-module force feedforwards from PathPlanner
 	 */
-	public void driveRobotRelative(ChassisSpeeds speeds, DriveFeedforwards feedforwards) {
-		commandedVxMetersPerSecond = speeds.vxMetersPerSecond;
-		commandedVyMetersPerSecond = speeds.vyMetersPerSecond;
-		commandedOmegaRadiansPerSecond = speeds.omegaRadiansPerSecond;
+	public void driveRobotRelative(ChassisVelocities speeds, DriveFeedforwards feedforwards) {
+		commandedVxMetersPerSecond = speeds.vx;
+		commandedVyMetersPerSecond = speeds.vy;
+		commandedOmegaRadiansPerSecond = speeds.omega;
 		Logger.recordOutput("Drivetrain/Chassis/PathPlannerFeedforwardX_N",
 			feedforwards.robotRelativeForcesXNewtons());
 		Logger.recordOutput("Drivetrain/Chassis/PathPlannerFeedforwardY_N",
 			feedforwards.robotRelativeForcesYNewtons());
 		setControl(autonomousRequest
-			.withSpeeds(ChassisSpeeds.discretize(speeds, CONTROL_LOOP_PERIOD_SECONDS))
+			.withVelocity(speeds.discretize(CONTROL_LOOP_PERIOD_SECONDS))
 			.withWheelForceFeedforwardsX(feedforwards.robotRelativeForcesXNewtons())
 			.withWheelForceFeedforwardsY(feedforwards.robotRelativeForcesYNewtons()));
 	}
@@ -133,10 +136,10 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 		Logger.recordOutput(
 			"Drivetrain/Chassis/Heading_deg", state.Pose.getRotation().getDegrees());
 		Logger.recordOutput("Drivetrain/Chassis/RawHeading_deg", state.RawHeading.getDegrees());
-		Logger.recordOutput("Drivetrain/Chassis/MeasuredVx_mps", state.Speeds.vxMetersPerSecond);
-		Logger.recordOutput("Drivetrain/Chassis/MeasuredVy_mps", state.Speeds.vyMetersPerSecond);
+		Logger.recordOutput("Drivetrain/Chassis/MeasuredVx_mps", state.Velocity.vx);
+		Logger.recordOutput("Drivetrain/Chassis/MeasuredVy_mps", state.Velocity.vy);
 		Logger.recordOutput(
-			"Drivetrain/Chassis/MeasuredOmega_radps", state.Speeds.omegaRadiansPerSecond);
+			"Drivetrain/Chassis/MeasuredOmega_radps", state.Velocity.omega);
 		Logger.recordOutput("Drivetrain/Chassis/CommandedVx_mps", commandedVxMetersPerSecond);
 		Logger.recordOutput("Drivetrain/Chassis/CommandedVy_mps", commandedVyMetersPerSecond);
 		Logger.recordOutput(
@@ -150,23 +153,23 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 		Logger.recordOutput(
 			"Drivetrain/Chassis/BatteryVoltage", RobotController.getBatteryVoltage());
 
-		if (state.ModuleStates == null
+		if (state.ModuleVelocities == null
 			|| state.ModuleTargets == null
 			|| state.ModulePositions == null) {
 			return;
 		}
-		for (int index = 0; index < moduleNames.length && index < state.ModuleStates.length
+		for (int index = 0; index < moduleNames.length && index < state.ModuleVelocities.length
 			&& index < state.ModuleTargets.length
 			&& index < state.ModulePositions.length; index++) {
 			String modulePath = "Drivetrain/Modules/" + moduleNames[index];
-			var measured = state.ModuleStates[index];
+			SwerveModuleVelocity measured = state.ModuleVelocities[index];
 			var target = state.ModuleTargets[index];
 			var position = state.ModulePositions[index];
-			Logger.recordOutput(modulePath + "/MeasuredSpeed_mps", measured.speedMetersPerSecond);
+			Logger.recordOutput(modulePath + "/MeasuredSpeed_mps", measured.velocity);
 			Logger.recordOutput(modulePath + "/MeasuredAngle_deg", measured.angle.getDegrees());
-			Logger.recordOutput(modulePath + "/TargetSpeed_mps", target.speedMetersPerSecond);
+			Logger.recordOutput(modulePath + "/TargetSpeed_mps", target.velocity);
 			Logger.recordOutput(modulePath + "/TargetAngle_deg", target.angle.getDegrees());
-			Logger.recordOutput(modulePath + "/DriveDistance_m", position.distanceMeters);
+			Logger.recordOutput(modulePath + "/DriveDistance_m", position.distance);
 			Logger.recordOutput(
 				modulePath + "/ModulePositionAngle_deg", position.angle.getDegrees());
 		}
@@ -226,7 +229,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 	}
 
 	private void logGyroTelemetry() {
-		Pigeon2 gyro = getPigeon2();
+		Pigeon2 gyro = getPigeon();
 		String root = "Drivetrain/Gyro";
 		Rotation3d rotation = gyro.getRotation3d();
 		Logger.recordOutput(root + "/Connected", gyro.isConnected());
@@ -271,7 +274,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 	 * @return estimator heading with measured roll and pitch
 	 */
 	public Rotation3d getRobotRotation3d() {
-		Rotation3d pigeonRotation = getPigeon2().getRotation3d();
+		Rotation3d pigeonRotation = getPigeon().getRotation3d();
 		// resetPose changes estimator heading, not necessarily the Pigeon's raw yaw.
 		return new Rotation3d(pigeonRotation.getX(), pigeonRotation.getY(),
 			getPose().getRotation().getRadians());
@@ -282,7 +285,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 	 * @return measured yaw rate in radians per second
 	 */
 	public double getAngularVelocityRadiansPerSecond() {
-		return getState().Speeds.omegaRadiansPerSecond;
+		return getState().Velocity.omega;
 	}
 
 	/**
@@ -302,13 +305,10 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 	 * leaves the explicit blue-forward default in place, avoiding a perspective jump while enabled.
 	 */
 	public void updateOperatorPerspective() {
-		if (!DriverStation.isDisabled()) {
+		if (!RobotState.isDisabled()) {
 			return;
 		}
-		DriverStation.getAlliance().ifPresent(alliance -> setOperatorPerspectiveForward(
-			alliance == DriverStation.Alliance.Red
-				? RED_OPERATOR_FORWARD
-				: BLUE_OPERATOR_FORWARD));
+		MatchState.getAlliance().ifPresent(this::setOperatorForwardDirection);
 	}
 
 	/**
@@ -333,8 +333,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 	 */
 	@Override
 	public void addVisionMeasurement(Pose2d visionRobotPoseMeters, double timestampSeconds) {
-		super.addVisionMeasurement(
-			visionRobotPoseMeters, Utils.fpgaToCurrentTime(timestampSeconds));
+		super.addVisionMeasurement(visionRobotPoseMeters, timestampSeconds);
 	}
 
 	@Override
@@ -344,7 +343,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 		Matrix<N3, N1> visionMeasurementStdDevs) {
 		super.addVisionMeasurement(
 			visionRobotPoseMeters,
-			Utils.fpgaToCurrentTime(timestampSeconds),
+			timestampSeconds,
 			visionMeasurementStdDevs);
 	}
 

@@ -1,6 +1,6 @@
 package frc.robot.motors;
 
-import edu.wpi.first.math.system.plant.DCMotor;
+import org.wpilib.math.system.DCMotor;
 
 /**
  * Holds constants for the motor IO class such as default motor info.

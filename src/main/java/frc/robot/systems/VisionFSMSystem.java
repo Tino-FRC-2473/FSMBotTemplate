@@ -6,14 +6,14 @@ import java.util.function.UnaryOperator;
 
 import org.littletonrobotics.junction.Logger;
 
-import edu.wpi.first.math.Matrix;
-import edu.wpi.first.math.VecBuilder;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation3d;
-import edu.wpi.first.math.geometry.Transform3d;
-import edu.wpi.first.math.numbers.N1;
-import edu.wpi.first.math.numbers.N3;
-import edu.wpi.first.wpilibj.Timer;
+import org.wpilib.math.linalg.Matrix;
+import org.wpilib.math.linalg.VecBuilder;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation3d;
+import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.math.numbers.N1;
+import org.wpilib.math.numbers.N3;
+import org.wpilib.system.Timer;
 import frc.robot.constants.VisionConstants;
 import frc.robot.input.Input;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
@@ -338,7 +338,7 @@ public class VisionFSMSystem extends FSMSystem<VisionFSMSystem.VisionState> {
 	// no new information. Use the MegaTag1 rotation when that fix passes the same checks; keep
 	// the gyro heading, and its huge uncertainty, otherwise.
 	private Pose2d poseWithTrustedHeading(PoseEstimate estimate, PoseEstimate tagPoseEstimate) {
-		if (!isHeadingMeasurementUsable(tagPoseEstimate, Timer.getFPGATimestamp(), config)) {
+		if (!isHeadingMeasurementUsable(tagPoseEstimate, Timer.getTimestamp(), config)) {
 			return estimate.pose;
 		}
 		lastHeadingFromTags = true;
@@ -350,7 +350,7 @@ public class VisionFSMSystem extends FSMSystem<VisionFSMSystem.VisionState> {
 	// would discard a frame this validator already accepted.
 	private static double fuseTimestamp(double timestampSeconds) {
 		return Math.min(
-			timestampSeconds, Timer.getFPGATimestamp() - VisionConstants.FUSE_MARGIN_SECONDS);
+			timestampSeconds, Timer.getTimestamp() - VisionConstants.FUSE_MARGIN_SECONDS);
 	}
 
 	private RejectionReason validateIncoming(PoseEstimate estimate, boolean cameraHasTarget) {
@@ -364,7 +364,7 @@ public class VisionFSMSystem extends FSMSystem<VisionFSMSystem.VisionState> {
 			return RejectionReason.DUPLICATE_TIMESTAMP;
 		}
 		lastProcessedTimestampSeconds = estimate.timestampSeconds;
-		return validateEstimate(estimate, Timer.getFPGATimestamp(), config);
+		return validateEstimate(estimate, Timer.getTimestamp(), config);
 	}
 
 	/**
@@ -475,7 +475,7 @@ public class VisionFSMSystem extends FSMSystem<VisionFSMSystem.VisionState> {
 		if (Double.isFinite(lastProcessedTimestampSeconds)) {
 			Logger.recordOutput(
 				"Vision/FusedTimestampAge_s",
-				Timer.getFPGATimestamp() - lastProcessedTimestampSeconds);
+				Timer.getTimestamp() - lastProcessedTimestampSeconds);
 		}
 		Logger.recordOutput("Vision/Camera/HasTarget", cameraHasTarget);
 		Logger.recordOutput(

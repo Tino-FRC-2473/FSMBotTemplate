@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.pathplanner.lib.auto.NamedCommands;
 
-import edu.wpi.first.hal.HAL;
+import org.wpilib.hardware.hal.HAL;
 import frc.robot.input.Input;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 class NamedStateCommandsTest {
 	@BeforeAll
 	static void initializeHal() {
-		assertTrue(HAL.initialize(500, 0));
+		assertTrue(HAL.initialize());
 	}
 
 	@AfterEach

@@ -2,19 +2,22 @@ package frc.robot.systems;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 
 import com.pathplanner.lib.auto.AutoBuilder;
 import com.pathplanner.lib.config.PIDConstants;
 import com.pathplanner.lib.config.RobotConfig;
 import com.pathplanner.lib.controllers.PPHolonomicDriveController;
 
-import edu.wpi.first.math.geometry.Translation2d;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.DriverStation.Alliance;
-import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.CommandScheduler;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.system.Timer;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.CommandScheduler;
+import org.wpilib.tunable.Selectable;
 import frc.robot.constants.AutonomousConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 
@@ -23,9 +26,10 @@ public final class PathPlannerAutoSystem {
 	private static final double MODULE_LOCATION_TOLERANCE_METERS = 0.001;
 	private static final int SWERVE_MODULE_COUNT = 4;
 
-	private final SendableChooser<Command> chooser;
+	private final Selectable<Command> chooser;
 	private final Runnable stopDrive;
 	private final Runnable resetMechanisms;
+	private final BooleanSupplier autonomousEnabled;
 	private final Timer autoTimer = new Timer();
 	private Command activeCommand;
 	private boolean runtimeFailed;
@@ -50,7 +54,7 @@ public final class PathPlannerAutoSystem {
 				new PIDConstants(AutonomousConstants.TRANSLATION_KP, 0.0, 0.0),
 				new PIDConstants(AutonomousConstants.ROTATION_KP, 0.0, 0.0)),
 			config,
-			() -> shouldFlipPaths(DriverStation.getAlliance()),
+			() -> shouldFlipPaths(MatchState.getAlliance()),
 			drivetrain);
 		// Robot.initializeMechanisms() registers the named commands before this call.
 		return new PathPlannerAutoSystem(
@@ -58,7 +62,7 @@ public final class PathPlannerAutoSystem {
 	}
 
 	// Separate command lifecycle from CAN hardware so stops and cancellation can be tested.
-	PathPlannerAutoSystem(SendableChooser<Command> autoChooser, Runnable driveStopper) {
+	PathPlannerAutoSystem(Selectable<Command> autoChooser, Runnable driveStopper) {
 		this(autoChooser, driveStopper, () -> { });
 	}
 
@@ -69,17 +73,24 @@ public final class PathPlannerAutoSystem {
 	 * @param mechanismReset callback that resets every shared mechanism
 	 */
 	public PathPlannerAutoSystem(
-		SendableChooser<Command> autoChooser, Runnable driveStopper, Runnable mechanismReset) {
+		Selectable<Command> autoChooser, Runnable driveStopper, Runnable mechanismReset) {
+		this(autoChooser, driveStopper, mechanismReset, RobotState::isAutonomousEnabled);
+	}
+
+	PathPlannerAutoSystem(
+		Selectable<Command> autoChooser, Runnable driveStopper, Runnable mechanismReset,
+		BooleanSupplier autonomousEnabled) {
 		this.chooser = Objects.requireNonNull(autoChooser, "chooser");
 		this.stopDrive = Objects.requireNonNull(driveStopper, "stopDrive");
 		this.resetMechanisms = Objects.requireNonNull(mechanismReset, "resetMechanisms");
+		this.autonomousEnabled = Objects.requireNonNull(autonomousEnabled, "autonomousEnabled");
 	}
 
 	/**
-	 * Dashboard selector; the default is PathPlanner's nonmoving "None" option.
+	 * Tunable selector; the default is PathPlanner's nonmoving "None" option.
 	 * @return the selector published to the dashboard
 	 */
-	public SendableChooser<Command> getChooser() {
+	public Selectable<Command> getChooser() {
 		return chooser;
 	}
 
@@ -112,7 +123,7 @@ public final class PathPlannerAutoSystem {
 	 */
 	public boolean isRunning() {
 		return activeCommand != null && !runtimeFailed && activeCommand.isScheduled()
-			&& DriverStation.isAutonomousEnabled();
+			&& autonomousEnabled.getAsBoolean();
 	}
 
 	/** Tick only in autonomous; stop after completion, interruption, or the 15-second deadline. */
@@ -122,7 +133,7 @@ public final class PathPlannerAutoSystem {
 				stopDrive.run();
 				return;
 			}
-			if (!DriverStation.isAutonomousEnabled()
+			if (!autonomousEnabled.getAsBoolean()
 				|| !activeCommand.isScheduled()
 				|| autoTimer.hasElapsed(AutonomousConstants.TIMEOUT_SECONDS)) {
 				cancel();
@@ -138,7 +149,7 @@ public final class PathPlannerAutoSystem {
 			runtimeFailed = true;
 			CommandScheduler.getInstance().disable();
 			cancel();
-			DriverStation.reportError(
+			DriverStationErrors.reportError(
 				"PathPlanner auto stopped after a runtime failure; "
 					+ "restart robot code before retrying: " + error,
 				error.getStackTrace());
@@ -155,7 +166,7 @@ public final class PathPlannerAutoSystem {
 		} catch (RuntimeException error) {
 			runtimeFailed = true;
 			CommandScheduler.getInstance().disable();
-			DriverStation.reportError(
+			DriverStationErrors.reportError(
 				"Autonomous cancellation failed; restart robot code before retrying: " + error,
 				error.getStackTrace());
 		} finally {
@@ -177,12 +188,12 @@ public final class PathPlannerAutoSystem {
 	private void reportCleanupFailure(String operation, RuntimeException error) {
 		runtimeFailed = true;
 		CommandScheduler.getInstance().disable();
-		DriverStation.reportError("Autonomous " + operation
+		DriverStationErrors.reportError("Autonomous " + operation
 			+ " failed; restart robot code before retrying: " + error, error.getStackTrace());
 	}
 
 	static boolean shouldFlipPaths(Optional<Alliance> alliance) {
-		return alliance.orElse(Alliance.Blue) == Alliance.Red;
+		return alliance.orElse(Alliance.BLUE) == Alliance.RED;
 	}
 
 	/**

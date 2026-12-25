@@ -6,18 +6,14 @@ package frc.robot;
 import com.ctre.phoenix6.SignalLogger;
 import com.ctre.phoenix6.StatusCode;
 
-import edu.wpi.first.units.Units;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.RobotBase;
+import org.wpilib.units.Units;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.framework.RobotBase;
 import org.littletonrobotics.junction.LoggedRobot;
-import edu.wpi.first.wpilibj.smartdashboard.Field2d;
-import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.CommandScheduler;
-import edu.wpi.first.wpilibj2.command.Commands;
+import org.wpilib.command2.CommandScheduler;
 import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.networktables.NT4Publisher;
-import org.littletonrobotics.junction.wpilog.WPILOGWriter;
+import org.wpilib.tunable.Tunables;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -25,7 +21,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
 
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import frc.robot.constants.RobotIntegrationConstants;
 import frc.robot.constants.VisionConstants;
 import frc.robot.generated.TunerConstants;
@@ -50,7 +45,6 @@ public class Robot extends LoggedRobot {
 	private static boolean loggingConfigured;
 
 	private TeleopInput input;
-	private final Field2d field = new Field2d();
 
 	private CommandSwerveDrivetrain drivetrain;
 	private DrivetrainFSMSystem drivetrainFSM;
@@ -83,7 +77,7 @@ public class Robot extends LoggedRobot {
 	}
 
 	@Override
-	public void robotInit() {
+	public void driverStationConnected() {
 		// Phoenix logs signals to hoot files by default. Nothing here reads them, and the
 		// logging costs loop time on a roboRIO that is already busy.
 		try {
@@ -95,11 +89,7 @@ public class Robot extends LoggedRobot {
 			report("Could not turn off Phoenix signal logging: " + error);
 		}
 		input = new TeleopInput();
-		SmartDashboard.putData("Field", field);
-		SendableChooser<Command> unavailableChooser = new SendableChooser<>();
-		unavailableChooser.setDefaultOption("None", Commands.none());
-		SmartDashboard.putData("Auto Chooser", unavailableChooser);
-		SmartDashboard.putBoolean("Auto/Ready", false);
+		Logger.recordOutput("Auto/Ready", false);
 		try {
 			initializeMechanisms();
 		} catch (RuntimeException error) {
@@ -175,8 +165,8 @@ public class Robot extends LoggedRobot {
 
 		try {
 			autonomousSystem = PathPlannerAutoSystem.create(drivetrain, this::resetMechanisms);
-			SmartDashboard.putData("Auto Chooser", autonomousSystem.getChooser());
-			SmartDashboard.putBoolean("Auto/Ready", true);
+			Tunables.publish("Auto Chooser", autonomousSystem.getChooser());
+			Logger.recordOutput("Auto/Ready", true);
 		} catch (Exception error) {
 			autonomousSystem = null;
 			report(
@@ -216,9 +206,9 @@ public class Robot extends LoggedRobot {
 	 */
 	private void report(String message) {
 		if (RobotBase.isReal()) {
-			DriverStation.reportError(message, false);
+			DriverStationErrors.reportError(message, false);
 		} else {
-			DriverStation.reportWarning(message, false);
+			DriverStationErrors.reportWarning(message, false);
 		}
 	}
 
@@ -235,7 +225,7 @@ public class Robot extends LoggedRobot {
 	}
 
 	@Override
-	public void autonomousInit() {
+	public void autonomousStart() {
 		cancelAutoAndReset();
 		if (drivetrainFSM != null) {
 			drivetrainFSM.reset();
@@ -267,7 +257,7 @@ public class Robot extends LoggedRobot {
 	}
 
 	@Override
-	public void teleopInit() {
+	public void teleopStart() {
 		cancelAutoAndReset();
 		// Teleop never ticks the scheduler; disabling it keeps a stray scheduled command visible.
 		CommandScheduler.getInstance().disable();
@@ -305,7 +295,7 @@ public class Robot extends LoggedRobot {
 	}
 
 	@Override
-	public void disabledInit() {
+	public void disabledStart() {
 		cancelAutoAndReset();
 		if (drivetrainFSM != null) {
 			drivetrainFSM.update(null);
@@ -321,7 +311,7 @@ public class Robot extends LoggedRobot {
 	}
 
 	@Override
-	public void testInit() {
+	public void utilityStart() {
 		cancelAutoAndReset();
 		if (drivetrainFSM != null) {
 			drivetrainFSM.reset();
@@ -332,7 +322,7 @@ public class Robot extends LoggedRobot {
 	}
 
 	@Override
-	public void testPeriodic() {
+	public void utilityPeriodic() {
 		if (drivetrainFSM != null) {
 			drivetrainFSM.update(null);
 		}
@@ -342,7 +332,7 @@ public class Robot extends LoggedRobot {
 	@Override
 	public void robotPeriodic() {
 		if (drivetrain != null) {
-			field.setRobotPose(drivetrain.getPose());
+			Logger.recordOutput("Field/Robot", drivetrain.getPose());
 		}
 		MotorManager.update();
 	}

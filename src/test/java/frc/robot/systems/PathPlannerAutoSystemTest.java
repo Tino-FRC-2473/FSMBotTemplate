@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -24,21 +25,23 @@ import com.pathplanner.lib.path.PathConstraints;
 import com.pathplanner.lib.path.PathPlannerPath;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 
-import edu.wpi.first.hal.HAL;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Translation2d;
-import edu.wpi.first.math.geometry.Twist2d;
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
-import edu.wpi.first.math.system.plant.DCMotor;
-import edu.wpi.first.wpilibj.DriverStation.Alliance;
-import edu.wpi.first.wpilibj.simulation.DriverStationSim;
-import edu.wpi.first.wpilibj.simulation.SimHooks;
-import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.CommandScheduler;
-import edu.wpi.first.wpilibj2.command.Commands;
-import edu.wpi.first.wpilibj2.command.Subsystem;
+import org.wpilib.hardware.hal.HAL;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.math.geometry.Transform2d;
+import org.wpilib.math.kinematics.ChassisVelocities;
+import org.wpilib.math.system.DCMotor;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.internal.DriverStationBackend;
+import org.wpilib.simulation.DriverStationSim;
+import org.wpilib.simulation.SimHooks;
+import org.wpilib.tunable.Selectable;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.CommandScheduler;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.Subsystem;
 import frc.robot.generated.TunerConstants;
 import frc.robot.input.Input;
 import org.junit.jupiter.api.AfterEach;
@@ -53,12 +56,13 @@ class PathPlannerAutoSystemTest {
 	};
 
 	private final AtomicInteger stops = new AtomicInteger();
-	private SendableChooser<Command> chooser;
+	private final AtomicBoolean autonomousEnabled = new AtomicBoolean(true);
+	private Selectable<Command> chooser;
 	private PathPlannerAutoSystem system;
 
 	@BeforeAll
 	static void initializeHal() {
-		assertTrue(HAL.initialize(500, 0));
+		assertTrue(HAL.initialize());
 	}
 
 	@BeforeEach
@@ -66,21 +70,25 @@ class PathPlannerAutoSystemTest {
 		SimHooks.pauseTiming();
 		DriverStationSim.resetData();
 		DriverStationSim.setDsAttached(true);
-		DriverStationSim.setAutonomous(true);
 		DriverStationSim.setEnabled(true);
 		DriverStationSim.notifyNewData();
+		DriverStationBackend.refreshData();
+		RobotState.refreshData();
+		autonomousEnabled.set(true);
 		CommandScheduler.getInstance().enable();
-		chooser = new SendableChooser<>();
-		system = new PathPlannerAutoSystem(chooser, stops::incrementAndGet);
+		chooser = new Selectable<>();
+		system = new PathPlannerAutoSystem(
+			chooser, stops::incrementAndGet, () -> { }, autonomousEnabled::get);
 	}
 
 	@AfterEach
 	void cleanup() {
 		system.cancel();
-		chooser.close();
 		NamedCommands.clearAll();
 		DriverStationSim.setEnabled(false);
 		DriverStationSim.notifyNewData();
+		DriverStationBackend.refreshData();
+		RobotState.refreshData();
 		SimHooks.resumeTiming();
 	}
 
@@ -88,7 +96,7 @@ class PathPlannerAutoSystemTest {
 	void schedulesSelectionWithoutOverwritingRunningDriveOutput() {
 		AtomicInteger executions = new AtomicInteger();
 		Command command = Commands.run(executions::incrementAndGet);
-		chooser.setDefaultOption("Drive", command);
+		chooser.addDefault("Drive", command);
 
 		system.start();
 		assertTrue(command.isScheduled());
@@ -104,7 +112,7 @@ class PathPlannerAutoSystemTest {
 	void completionStopsAndDoesNotRestartTheRoutine() {
 		AtomicInteger executions = new AtomicInteger();
 		Command command = Commands.runOnce(executions::incrementAndGet);
-		chooser.setDefaultOption("Finish", command);
+		chooser.addDefault("Finish", command);
 
 		system.start();
 		int stopsBeforeUpdate = stops.get();
@@ -124,7 +132,7 @@ class PathPlannerAutoSystemTest {
 			}
 		});
 		Command eventCommand = Commands.run(() -> { });
-		chooser.setDefaultOption("Drive", command);
+		chooser.addDefault("Drive", command);
 		system.start();
 		CommandScheduler.getInstance().schedule(eventCommand);
 		int stopsBeforeCancel = stops.get();
@@ -140,10 +148,13 @@ class PathPlannerAutoSystemTest {
 	@Test
 	void disablingInterruptsAndStopsTheRoutine() {
 		Command command = Commands.run(() -> { });
-		chooser.setDefaultOption("Drive", command);
+		chooser.addDefault("Drive", command);
 		system.start();
 		DriverStationSim.setEnabled(false);
 		DriverStationSim.notifyNewData();
+		DriverStationBackend.refreshData();
+		RobotState.refreshData();
+		autonomousEnabled.set(false);
 
 		system.update();
 
@@ -155,7 +166,7 @@ class PathPlannerAutoSystemTest {
 	void samePreloadedRoutineCanRunAgainAfterCancellation() {
 		AtomicInteger executions = new AtomicInteger();
 		Command command = Commands.run(executions::incrementAndGet);
-		chooser.setDefaultOption("Drive", command);
+		chooser.addDefault("Drive", command);
 		system.start();
 		system.update();
 		system.cancel();
@@ -170,14 +181,14 @@ class PathPlannerAutoSystemTest {
 	void initializationFailureCanBeCancelledWithoutLeavingDriveActive() {
 		AtomicInteger mechanismResets = new AtomicInteger();
 		system = new PathPlannerAutoSystem(chooser, stops::incrementAndGet,
-			mechanismResets::incrementAndGet);
+			mechanismResets::incrementAndGet, autonomousEnabled::get);
 		Command command = new Command() {
 			@Override
 			public void initialize() {
 				throw new IllegalStateException("Test initialization failure");
 			}
 		};
-		chooser.setDefaultOption("Failing Start", command);
+		chooser.addDefault("Failing Start", command);
 
 		assertThrows(IllegalStateException.class, system::start);
 		int stopsBeforeCancel = stops.get();
@@ -191,9 +202,10 @@ class PathPlannerAutoSystemTest {
 	@Test
 	void runtimeFailureResetsMechanismsAndPreventsRetry() {
 		AtomicInteger resets = new AtomicInteger();
-		system = new PathPlannerAutoSystem(chooser, stops::incrementAndGet, resets::incrementAndGet);
+		system = new PathPlannerAutoSystem(
+			chooser, stops::incrementAndGet, resets::incrementAndGet, autonomousEnabled::get);
 		Command routine = Commands.run(() -> { });
-		chooser.setDefaultOption("Drive", routine);
+		chooser.addDefault("Drive", routine);
 		Subsystem failingPeriodic = new Subsystem() {
 			@Override
 			public void periodic() {
@@ -218,7 +230,7 @@ class PathPlannerAutoSystemTest {
 	@Test
 	void deadlineCancelsAnUnfinishedRoutine() {
 		Command command = Commands.run(() -> { });
-		chooser.setDefaultOption("Long Auto", command);
+		chooser.addDefault("Long Auto", command);
 		system.start();
 		SimHooks.stepTimingAsync(15.01);
 
@@ -233,7 +245,7 @@ class PathPlannerAutoSystemTest {
 		system.start();
 		system.update();
 		assertTrue(stops.get() >= 2);
-		chooser.setDefaultOption("None", Commands.none());
+		chooser.addDefault("None", Commands.none());
 		system.start();
 		system.update();
 		assertTrue(stops.get() >= 4);
@@ -241,8 +253,8 @@ class PathPlannerAutoSystemTest {
 
 	@Test
 	void flipsOnlyForKnownRedAlliance() {
-		assertTrue(PathPlannerAutoSystem.shouldFlipPaths(Optional.of(Alliance.Red)));
-		assertFalse(PathPlannerAutoSystem.shouldFlipPaths(Optional.of(Alliance.Blue)));
+		assertTrue(PathPlannerAutoSystem.shouldFlipPaths(Optional.of(Alliance.RED)));
+		assertFalse(PathPlannerAutoSystem.shouldFlipPaths(Optional.of(Alliance.BLUE)));
 		assertFalse(PathPlannerAutoSystem.shouldFlipPaths(Optional.empty()));
 	}
 
@@ -267,7 +279,8 @@ class PathPlannerAutoSystemTest {
 	@Test
 	void pathPlannerResetsPoseAndFollowsAPathWithRobotRelativeOutput() {
 		AtomicReference<Pose2d> pose = new AtomicReference<>(new Pose2d());
-		AtomicReference<ChassisSpeeds> speeds = new AtomicReference<>(new ChassisSpeeds());
+		AtomicReference<ChassisVelocities> speeds =
+			new AtomicReference<>(new ChassisVelocities());
 		AtomicInteger outputCalls = new AtomicInteger();
 		Subsystem drive = new Subsystem() { };
 		AutoBuilder.configure(pose::get, pose::set, speeds::get, (output, feedforwards) -> {
@@ -279,22 +292,23 @@ class PathPlannerAutoSystemTest {
 			config(50.0), () -> false, drive);
 		TestMechanism mechanism = new TestMechanism();
 		NamedCommands.registerCommand("PathTest/Run", mechanism.setStateCommand(true));
-		system = new PathPlannerAutoSystem(chooser, stops::incrementAndGet, mechanism::reset);
-		Pose2d start = new Pose2d(1.0, 1.0, Rotation2d.kZero);
+		system = new PathPlannerAutoSystem(
+			chooser, stops::incrementAndGet, mechanism::reset, autonomousEnabled::get);
+		Pose2d start = new Pose2d(1.0, 1.0, Rotation2d.ZERO);
 		PathPlannerPath path = new PathPlannerPath(
-			PathPlannerPath.waypointsFromPoses(start, new Pose2d(2.0, 1.0, Rotation2d.kZero)),
+			PathPlannerPath.waypointsFromPoses(start, new Pose2d(2.0, 1.0, Rotation2d.ZERO)),
 			List.of(), List.of(), List.of(),
 			List.of(new EventMarker("Run", 0.3, NamedCommands.getCommand("PathTest/Run"))),
 			new PathConstraints(0.5, 0.5, 1.0, 1.0),
-			new IdealStartingState(0.0, Rotation2d.kZero),
-			new GoalEndState(0.0, Rotation2d.kZero), false);
+			new IdealStartingState(0.0, Rotation2d.ZERO),
+			new GoalEndState(0.0, Rotation2d.ZERO), false);
 		double duration = path.getIdealTrajectory(config(50.0)).orElseThrow().getTotalTimeSeconds();
 		assertTrue(Double.isFinite(duration) && duration > 0.0, "Trajectory duration: " + duration);
 		Command follow = AutoBuilder.followPath(path);
 		assertTrue(follow.getRequirements().contains(drive));
 		assertTrue(follow.getRequirements().contains(mechanism));
 		Command auto = Commands.sequence(AutoBuilder.resetOdom(start), follow);
-		chooser.setDefaultOption("Test Path", auto);
+		chooser.addDefault("Test Path", auto);
 
 		system.start();
 		assertEquals(start, pose.get());
@@ -304,9 +318,10 @@ class PathPlannerAutoSystemTest {
 			if (system.isRunning()) {
 				mechanism.update(null);
 			}
-			ChassisSpeeds demand = speeds.get();
-			pose.set(pose.get().exp(new Twist2d(demand.vxMetersPerSecond * 0.02,
-				demand.vyMetersPerSecond * 0.02, demand.omegaRadiansPerSecond * 0.02)));
+			ChassisVelocities demand = speeds.get();
+			pose.set(pose.get().transformBy(new Transform2d(
+				demand.vx * 0.02, demand.vy * 0.02,
+				new Rotation2d(demand.omega * 0.02))));
 		}
 
 		assertTrue(mechanism.runningTicks > 0, "Named marker must run the mechanism during the path");
@@ -349,8 +364,8 @@ class PathPlannerAutoSystemTest {
 		AtomicInteger resets = new AtomicInteger();
 		system = new PathPlannerAutoSystem(chooser, () -> {
 			throw new IllegalStateException("Test drive stop failure");
-		}, resets::incrementAndGet);
-		chooser.setDefaultOption("Drive", Commands.run(() -> { }));
+		}, resets::incrementAndGet, autonomousEnabled::get);
+		chooser.addDefault("Drive", Commands.run(() -> { }));
 		assertDoesNotThrow(system::start);
 		assertFalse(system.isRunning());
 		assertTrue(resets.get() > 0);

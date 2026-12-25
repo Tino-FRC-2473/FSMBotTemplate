@@ -1,16 +1,19 @@
 package frc.robot.motors;
-import static edu.wpi.first.units.Units.Amps;
-import static edu.wpi.first.units.Units.RPM;
-import static edu.wpi.first.units.Units.Rotations;
-import static edu.wpi.first.units.Units.Volts;
+import static org.wpilib.units.Units.Amps;
+import static org.wpilib.units.Units.RPM;
+import static org.wpilib.units.Units.Rotations;
+import static org.wpilib.units.Units.Volts;
 import static java.lang.Math.PI;
 
 import com.ctre.phoenix6.hardware.TalonFX;
 
-import edu.wpi.first.math.system.plant.DCMotor;
-import edu.wpi.first.math.system.plant.LinearSystemId;
-import edu.wpi.first.wpilibj.RobotController;
-import edu.wpi.first.wpilibj.simulation.DCMotorSim;
+import com.ctre.phoenix6.CANBus;
+import com.ctre.phoenix6.controls.DutyCycleOut;
+
+import org.wpilib.math.system.DCMotor;
+import org.wpilib.math.system.Models;
+import org.wpilib.system.RobotController;
+import org.wpilib.simulation.DCMotorSim;
 
 /**
  * TalonFx wrapper class, using DC motor sim + sim states.
@@ -63,13 +66,13 @@ public class TalonFXWrapper extends TalonFX implements LoggedMotor {
 	 */
 	public TalonFXWrapper(int deviceId, String canbus, DCMotor motorConfigs) {
 		// Initialize motor
-		super(deviceId, canbus);
+		super(deviceId, new CANBus(canbus));
 		init();
 
 		// Create sim instance
 		configs = motorConfigs;
 		motorSimModel = new DCMotorSim(
-			LinearSystemId.createDCMotorSystem(
+			Models.angularPositionFromPhysicalConstants(
 				configs,
 				INERTIA_CONSTANT,
 				K_GEAR_RATIO
@@ -96,8 +99,8 @@ public class TalonFXWrapper extends TalonFX implements LoggedMotor {
 		// apply the new rotor position and velocity to the TalonFX;
 		// note that this is rotor position/velocity (before gear ratio), but
 		// DCMotorSim returns mechanism position/velocity (after gear ratio)
-		talonFXSim.setRawRotorPosition(motorSimModel.getAngularPosition().times(K_GEAR_RATIO));
-		talonFXSim.setRotorVelocity(motorSimModel.getAngularVelocity().times(K_GEAR_RATIO));
+		talonFXSim.setRawRotorPosition(motorSimModel.getAngularPosition() * K_GEAR_RATIO);
+		talonFXSim.setRotorVelocity(motorSimModel.getAngularVelocity() * K_GEAR_RATIO);
 	}
 
 	@Override
@@ -117,7 +120,11 @@ public class TalonFXWrapper extends TalonFX implements LoggedMotor {
 
 	@Override
 	public double getLoggedSetpoint() {
-		return get();
+		return getDutyCycle().getValue();
+	}
+
+	public void set(double speed) {
+		setControl(new DutyCycleOut(speed));
 	}
 
 	@Override
