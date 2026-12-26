@@ -10,6 +10,8 @@ import org.wpilib.units.Units;
 import org.wpilib.driverstation.DriverStationErrors;
 import org.wpilib.framework.RobotBase;
 import org.littletonrobotics.junction.LoggedRobot;
+import org.wpilib.smartdashboard.Field2d;
+import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.command2.CommandScheduler;
 import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.networktables.NT4Publisher;
@@ -45,6 +47,7 @@ public class Robot extends LoggedRobot {
 	private static boolean loggingConfigured;
 
 	private TeleopInput input;
+	private final Field2d field = new Field2d();
 
 	private CommandSwerveDrivetrain drivetrain;
 	private DrivetrainFSMSystem drivetrainFSM;
@@ -89,6 +92,7 @@ public class Robot extends LoggedRobot {
 			report("Could not turn off Phoenix signal logging: " + error);
 		}
 		input = new TeleopInput();
+		Tunables.publish("Field", field);
 		Logger.recordOutput("Auto/Ready", false);
 		try {
 			initializeMechanisms();
@@ -167,10 +171,11 @@ public class Robot extends LoggedRobot {
 			autonomousSystem = PathPlannerAutoSystem.create(drivetrain, this::resetMechanisms);
 			Tunables.publish("Auto Chooser", autonomousSystem.getChooser());
 			Logger.recordOutput("Auto/Ready", true);
-		} catch (Exception error) {
+		} catch (Exception | LinkageError error) {
 			autonomousSystem = null;
 			report(
-				"Autos are not available. Teleop still works. Check "
+				"Autos are not available. Teleop still works. Check PathPlanner/WPILib "
+					+ "compatibility and "
 					+ "pathplanner/settings.json and the autos in the deploy folder. "
 					+ "Details: " + error);
 		}
@@ -332,7 +337,9 @@ public class Robot extends LoggedRobot {
 	@Override
 	public void robotPeriodic() {
 		if (drivetrain != null) {
-			Logger.recordOutput("Field/Robot", drivetrain.getPose());
+			Pose2d pose = drivetrain.getPose();
+			field.setRobotPose(pose);
+			Logger.recordOutput("Field/Robot", pose);
 		}
 		MotorManager.update();
 	}
