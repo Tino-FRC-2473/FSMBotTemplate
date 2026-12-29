@@ -1,6 +1,6 @@
-# Vision FSM
+# Vision system
 
-`VisionFSMSystem` reads one Limelight and adds AprilTag poses to the drivetrain pose
+`VisionSystem` reads one Limelight and adds AprilTag poses to the drivetrain pose
 estimator. It is not a shared mechanism: `Robot` ticks it once per loop in every mode, and
 a vision error never stops the drive.
 
@@ -18,9 +18,10 @@ Vision is **on** in this template. `RobotIntegrationConstants.ENABLE_LIMELIGHT_V
 All three cases are tested on the robot. If you change the camera mount or the field, check
 `Vision/Accepted` and `Vision/Camera/HasTarget` again.
 
-## States
+## Reported status
 
-The state is a **report**, not a goal. `nextState()` sets it from the last rejection reason.
+The status is a **report**, not a goal or a state machine. It is derived from the last rejection
+reason and is logged for diagnostics.
 
 | State | Meaning |
 | --- | --- |
@@ -54,7 +55,7 @@ Each frame is read twice:
 - `getBotPoseEstimate_wpiBlue` — MegaTag1, solved from tag geometry alone. This is the only
   source that can correct yaw.
 
-The FSM takes the position from MegaTag2 and the rotation from MegaTag1 **when the MegaTag1
+The vision system takes the position from MegaTag2 and the rotation from MegaTag1 **when the MegaTag1
 frame passes the same checks**. If it does not, the FSM keeps the gyro heading and tells the
 estimator to ignore vision yaw. The heading is then corrected over several frames, not in one
 jump.
@@ -75,7 +76,7 @@ A frame is accepted only if all of these hold:
 | New | timestamp greater than the last one | — |
 
 A frame that fails still uses up its timestamp, so the same frame is never tried twice. The
-values are in `VisionConstants` and in `VisionFSMSystem.Config`.
+values are in `VisionConstants` and in `VisionSystem.Config`.
 
 ## First fix and seeding
 

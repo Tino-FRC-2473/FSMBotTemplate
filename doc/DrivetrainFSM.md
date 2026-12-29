@@ -56,7 +56,7 @@ lowering `MAX_LINEAR_SPEED_SCALE` lowers rotation proportionally.
 ## Inputs
 
 `TeleopInput` normalizes the sticks; the FSM never reads a controller itself. The mapper is a
-plain `Function<Input, DriveInput>`; `DrivetrainFSMSystem.mapXboxInput` is the built-in one.
+plain `Function<Input, DriveInput>`; `DrivetrainFSMSystem.mapGamepadInput` is the built-in one.
 
 | Logical input | Physical control | Sign |
 | --- | --- | --- |

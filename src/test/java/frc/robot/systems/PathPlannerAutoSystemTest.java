@@ -342,7 +342,7 @@ class PathPlannerAutoSystemTest {
 
 		@Override
 		public void reset() {
-			setState(false);
+			setCurrentState(false);
 		}
 
 		@Override

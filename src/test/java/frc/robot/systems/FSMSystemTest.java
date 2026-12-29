@@ -31,9 +31,13 @@ class FSMSystemTest {
 		}
 
 		@Override
-		public void setState(State state) {
-			super.setState(state);
+		protected void setCurrentState(State state) {
+			super.setCurrentState(state);
 			assignments++;
+		}
+
+		void assignState(State state) {
+			setCurrentState(state);
 		}
 
 		@Override
@@ -77,7 +81,7 @@ class FSMSystemTest {
 	@Test
 	void directlySetsStateWithoutApplyingOutputsOrPreventingNormalTransitions() {
 		RecordingFSM fsm = new RecordingFSM();
-		fsm.setState(State.RUNNING);
+		fsm.assignState(State.RUNNING);
 		assertEquals(State.RUNNING, fsm.getCurrentState());
 		assertEquals(State.STOPPED, fsm.appliedState);
 		fsm.update(null);
@@ -90,10 +94,10 @@ class FSMSystemTest {
 	@Test
 	void rejectsNullAndAllowsRepeatedStateAssignments() {
 		RecordingFSM fsm = new RecordingFSM();
-		assertThrows(NullPointerException.class, () -> fsm.setState(null));
+		assertThrows(NullPointerException.class, () -> fsm.assignState(null));
 		assertThrows(NullPointerException.class, () -> fsm.setStateCommand(null));
-		fsm.setState(State.RUNNING);
-		fsm.setState(State.RUNNING);
+		fsm.assignState(State.RUNNING);
+		fsm.assignState(State.RUNNING);
 		assertEquals(3, fsm.assignments);
 	}
 

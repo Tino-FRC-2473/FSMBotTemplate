@@ -1,59 +1,55 @@
 # FSMBotTemplate
 
-A Java 17 WPILib template for a swerve robot. You can read this code and these docs without
-help from an AI.
+This repository is a starting point for a Java WPILib swerve robot. It includes a Phoenix 6
+drivetrain, gamepad input, PathPlanner autonomous routines, example mechanisms, and optional
+Limelight vision. Robot-specific device IDs and module settings come from Phoenix Tuner X's
+generated `TunerConstants.java`.
 
-## What is in the template
+## How the code is organized
 
-- **Drivetrain**: Phoenix swerve with field-centric drive, written as a finite state machine
-  (FSM).
-- **Teleop**: two Xbox controllers, one for the driver and one for mechanisms.
-- **Autonomous**: PathPlanner routines from the GUI. `Example Auto` follows `Example Path`.
-- **Mechanisms**: `FSMSystem`, a small state machine base class. Autos change states with
-  commands.
-- **Vision**: Limelight with AprilTags. It is on and uses the camera `limelight-four`.
+An FSM (finite state machine) represents a system with a current state chosen from a fixed set.
+Each system writes outputs for its current state and decides when to transition. For example,
+a mechanism might have `IDLE`, `EXTENDING`, and `RETRACTING` states. Autonomous commands can
+request a state change; the mechanism continues updating its outputs in the robot loop.
 
-## What works today
+- `src/main/java/frc/robot/Robot.java` connects WPILib lifecycle callbacks to the robot systems.
+- `src/main/java/frc/robot/systems/` contains drivetrain, vision, autonomous, and mechanism
+  systems. `ExampleFSMSystem.java` is the mechanism example.
+- `src/main/java/frc/robot/input/` samples controllers once per teleop loop and provides an
+  input snapshot to the systems.
+- `src/main/java/frc/robot/subsystems/` contains the Phoenix drivetrain integration.
+- `src/main/java/frc/robot/generated/TunerConstants.java` is the robot-specific Phoenix Tuner X
+  output.
+- `src/main/deploy/pathplanner/` contains the PathPlanner settings, one example path, and one
+  example auto.
+- `doc/` contains setup, controls, autonomous, mechanism, drivetrain, and vision guides.
 
-| Part | Status |
-| --- | --- |
-| Drive with the Xbox controller | Works on the robot |
-| Drive inversion signs | Verified on the robot |
-| Vision by itself, with tags in view | Works on the robot |
-| Autos with no tags in view | Works on the robot |
-| Vision with tags in view **during an auto** | Works on the robot |
-| A mechanism auto with `TestFSMSystem` | Works on the robot |
-| A mechanism auto with a real mechanism | **Not tested yet** |
+Read [`doc/Mechanisms.md`](doc/Mechanisms.md) first for the FSM update and reset contract.
 
-Test your own mechanism at low power before you trust it in an auto.
+## Build and simulate
 
-## Defaults you must change
-
-The PathPlanner physics values are starting points, not measurements:
-
-- Robot mass `28.0` kg and moment of inertia `3.4` are template defaults. Measure or tune
-  them for your robot.
-- The wheel radius must be 2.0 in (50.8 mm), in `TunerConstants` and in
-  `pathplanner/settings.json`.
-
-## Build
-
-Use **Java 17**.
+Use **Java 25**, as configured by the Gradle build.
 
 ```bash
 ./gradlew build
+./gradlew run
 ```
 
-Simulation: `./gradlew simulateJava`.
+On Windows, use `gradlew.bat` instead. `run` starts the desktop simulation and Driver Station.
+Connect and enable the simulated robot to exercise teleop.
 
-## Read next
+## Robot-specific configuration
 
-- [`doc/Setup.md`](doc/Setup.md) — the Tuner X file, CAN IDs, build commands.
-- [`doc/Controls.md`](doc/Controls.md) — the Xbox map and the input API.
-- [`doc/Autos.md`](doc/Autos.md) — PathPlanner setup and the physics defaults.
-- [`doc/Mechanisms.md`](doc/Mechanisms.md) — FSM states, commands, event markers.
-- [`doc/DrivetrainFSM.md`](doc/DrivetrainFSM.md) — how the drive states work.
-- [`doc/VisionFSM.md`](doc/VisionFSM.md) — Limelight settings and the test status.
+Before deploying, verify the CAN IDs, bus, module order, offsets, and motor settings in
+`TunerConstants.java`. The PathPlanner mass and moment of inertia are template starting values;
+measure or tune them for the robot. The wheel radius in PathPlanner must match the generated
+Tuner X configuration. Test new hardware and mechanisms safely at low power.
 
-The old design spec is in [`doc/archive/`](doc/archive/xbox-swerve-template-spec.md). It is
-history, not a guide.
+## Guides
+
+- [`doc/Setup.md`](doc/Setup.md) — Tuner X, CAN IDs, and build/deploy setup.
+- [`doc/Controls.md`](doc/Controls.md) — gamepad mapping, ports, and input snapshots.
+- [`doc/Autos.md`](doc/Autos.md) — PathPlanner setup, physics values, and autonomous testing.
+- [`doc/Mechanisms.md`](doc/Mechanisms.md) — FSM states, reset behavior, commands, and markers.
+- [`doc/DrivetrainFSM.md`](doc/DrivetrainFSM.md) — swerve drive state and speed configuration.
+- [`doc/Vision.md`](doc/Vision.md) — Limelight configuration and vision validation.

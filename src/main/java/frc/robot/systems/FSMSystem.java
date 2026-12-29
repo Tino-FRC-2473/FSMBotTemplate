@@ -10,6 +10,8 @@ import frc.robot.input.Input;
 /**
  * Manually updated state machine shared by teleop and autonomous.
  * Implementing Subsystem supplies command requirements, not an automatic update loop.
+ * Each implementation controls its update order so it can apply outputs and process
+ * sensors before choosing the next state.
  * @param <S> the mechanism's state type
  */
 public abstract class FSMSystem<S> implements Subsystem {
@@ -23,21 +25,9 @@ public abstract class FSMSystem<S> implements Subsystem {
 		return currentState;
 	}
 
-	/**
-	 * Directly replace the state without guards or goal translation. Normal transitions remain
-	 * enabled; outputs change on the next regular update, not inside this setter.
-	 * @param state state to enter, including reentering the current state
-	 */
-	public void setState(S state) {
-		currentState = Objects.requireNonNull(state, "state");
-	}
-
-	/**
-	 * Internal-transition convenience using the same public setter.
-	 * @param newState state for the next update
-	 */
-	public void setCurrentState(S newState) {
-		setState(newState);
+	/** Assign the next state from this system or a state-setting command. */
+	protected void setCurrentState(S newState) {
+		currentState = Objects.requireNonNull(newState, "state");
 	}
 
 	/**
@@ -48,7 +38,7 @@ public abstract class FSMSystem<S> implements Subsystem {
 	 */
 	public Command setStateCommand(S state) {
 		Objects.requireNonNull(state, "state");
-		return Commands.runOnce(() -> setState(state), this);
+		return Commands.runOnce(() -> setCurrentState(state), this);
 	}
 
 	/**

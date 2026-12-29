@@ -7,6 +7,7 @@ package frc.robot.systems;
 import org.littletonrobotics.junction.Logger;
 
 // Robot Imports
+import frc.robot.constants.LoggingConstants;
 import frc.robot.input.Input;
 
 /**
@@ -25,10 +26,6 @@ public class TestFSMSystem extends FSMSystem<TestFSMSystem.FSMState> {
 		TEST_STATE_5
 	}
 
-	/* ======================== Constants ======================== */
-
-	private static final String STATE_KEY = "TestFSM/State";
-
 	/* ======================== Constructor ======================== */
 	/**
 	 * Create the test system in its first state.
@@ -41,7 +38,7 @@ public class TestFSMSystem extends FSMSystem<TestFSMSystem.FSMState> {
 
 	@Override
 	public void reset() {
-		setState(FSMState.TEST_STATE_1);
+		setCurrentState(FSMState.TEST_STATE_1);
 	}
 
 	@Override
@@ -50,8 +47,8 @@ public class TestFSMSystem extends FSMSystem<TestFSMSystem.FSMState> {
 	}
 
 	@Override
-	public void setState(FSMState state) {
-		super.setState(state);
+	protected void setCurrentState(FSMState state) {
+		super.setCurrentState(state);
 		showState();
 	}
 
@@ -67,6 +64,6 @@ public class TestFSMSystem extends FSMSystem<TestFSMSystem.FSMState> {
 	/* ======================== Private methods ======================== */
 
 	private void showState() {
-		Logger.recordOutput(STATE_KEY, getCurrentState().name());
+		Logger.recordOutput(LoggingConstants.TEST_FSM_STATE, getCurrentState().name());
 	}
 }

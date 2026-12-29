@@ -10,7 +10,7 @@ import frc.robot.input.InputTypes.ButtonInput;
  * Getters never poll hardware or consume edges. Only the package's controller owner updates it.
  * Autonomous uses null input and direct FSM commands, not an Input implementation.
  */
-public abstract class Input {
+public final class Input {
 	private final double[] axes = new double[AxialInput.values().length];
 	private final boolean[] held = new boolean[ButtonInput.values().length];
 	private final boolean[] pressed = new boolean[held.length];
@@ -18,6 +18,8 @@ public abstract class Input {
 	private final boolean[] blockedUntilRelease = new boolean[held.length];
 	private boolean driverConnected;
 	private boolean mechanismConnected;
+
+	Input() { }
 
 	/**
 	 * Read a normalized axis value from the most recent sample.

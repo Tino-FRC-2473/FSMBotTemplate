@@ -39,7 +39,7 @@ keeps one example line for you to copy.
 
 ## 4. Build
 
-Use **Java 17**. Gradle 8.11 does not run on newer Java versions.
+Use **Java 25**, as required by this WPILib 2027 beta project.
 
 ```bash
 ./gradlew test build
@@ -52,7 +52,7 @@ Checkstyle prints warnings only: the build does not fail on them.
 
 `Robot` calls `configureLogging()`, which starts AdvantageKit with an NT4 publisher. Logging
 crashed robot code once on an earlier build, so test it on your robot before you rely on it.
-View the values in AdvantageScope or SmartDashboard.
+View the values in AdvantageScope.
 
 ## 6. Phoenix signal logging is off
 
@@ -62,5 +62,6 @@ files. Remove the call only if you need signal logs.
 
 ## 7. Controllers
 
-Driver Xbox: Driver Station USB port 0. Mechanism Xbox: port 1. Change the ports in
+Assign the driver and mechanism gamepads to Driver Station USB ports 0 and 1. WPILib's
+`Gamepad` reads the control mapping configured in the Driver Station. Change the ports in
 `frc.robot.constants.RobotIntegrationConstants`.

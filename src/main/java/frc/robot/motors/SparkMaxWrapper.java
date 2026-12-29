@@ -22,12 +22,13 @@ public class SparkMaxWrapper extends SparkMax implements LoggedMotor {
 
 	/**
 	 * Constructor for CAN ID and motor type.
+	 * @param canPort CAN bus and network used to identify the motor
 	 * @param deviceId the CAN ID of the motor
 	 * @param type the type of motor
 	 */
-	public SparkMaxWrapper(int deviceId, MotorType type) {
+	public SparkMaxWrapper(CANPort canPort, int deviceId, MotorType type) {
 		// Initialize motor
-		super(CANPort.CAN_S0, deviceId, type);
+		super(canPort, deviceId, type);
 		init();
 
 		// only allow brushless motors
@@ -43,13 +44,15 @@ public class SparkMaxWrapper extends SparkMax implements LoggedMotor {
 
 	/**
 	 * Constructor for CAN ID, motor type and an instance of DCMotor.
+	 * @param canPort CAN bus and network used to identify the motor
 	 * @param deviceId the CAN ID of the motor
 	 * @param type the type of motor
 	 * @param motorConfigs the instance of DCMotor to use for sim calculations
 	 */
-	public SparkMaxWrapper(int deviceId, MotorType type, DCMotor motorConfigs) {
+	public SparkMaxWrapper(
+		CANPort canPort, int deviceId, MotorType type, DCMotor motorConfigs) {
 		// Initialize motor
-		super(CANPort.CAN_S0, deviceId, type);
+		super(canPort, deviceId, type);
 		init();
 
 		// Create sim instance
@@ -63,7 +66,8 @@ public class SparkMaxWrapper extends SparkMax implements LoggedMotor {
 		motorSim.iterate(RadiansPerSecond.of(targetVelocity));
 	}
 
-	public void set(double speed) {
+	@Override
+	public void setThrottle(double speed) {
 		// Set real motor speed
 		super.setThrottle(speed);
 

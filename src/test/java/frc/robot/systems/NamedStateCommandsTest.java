@@ -48,7 +48,7 @@ class NamedStateCommandsTest {
 
 		@Override
 		public void reset() {
-			setState(State.IDLE);
+			setCurrentState(State.IDLE);
 		}
 
 		@Override

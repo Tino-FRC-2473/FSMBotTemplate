@@ -15,23 +15,22 @@ import org.wpilib.math.numbers.N1;
 import org.wpilib.math.numbers.N3;
 import org.wpilib.system.Timer;
 import frc.robot.constants.VisionConstants;
-import frc.robot.input.Input;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 import frc.robot.imported.LimelightHelpers;
 import frc.robot.imported.LimelightHelpers.PoseEstimate;
 import frc.robot.imported.LimelightHelpers.RawFiducial;
 /**
- * Generic Limelight MegaTag2 localization FSM. Camera name, pipeline, mounting transform,
+ * Generic Limelight MegaTag2 localization system. Camera name, pipeline, mounting transform,
  * pose source, field bounds, quality thresholds, and measurement noise are injected by
  * each robot integration rather than baked into this reusable class. The first trustworthy
  * fix seeds the drivetrain pose; every later frame fuses normally. Translation comes from
  * MegaTag2, heading from the tag-only solve because MegaTag2 echoes the supplied gyro.
  */
-public class VisionFSMSystem extends FSMSystem<VisionFSMSystem.VisionState> {
+public final class VisionSystem {
 	/** Camera reads stay at 50 Hz; the log values are written every second loop (25 Hz). */
 	private static final int LOG_DIVISOR = 2;
 
-	public enum VisionState {
+	private enum Status {
 		WAITING_FOR_TAGS,
 		TRACKING,
 		REJECTING_ESTIMATE
@@ -173,6 +172,7 @@ public class VisionFSMSystem extends FSMSystem<VisionFSMSystem.VisionState> {
 	private final VisionConsumer visionConsumer;
 	private final VisionSeeder poseSeeder;
 	private final Matrix<N3, N1> headingStdDevs;
+	private Status status = Status.WAITING_FOR_TAGS;
 	private double lastProcessedTimestampSeconds = Double.NEGATIVE_INFINITY;
 	private RejectionReason lastRejectionReason = RejectionReason.NO_TAGS;
 	private boolean localized;
@@ -185,7 +185,7 @@ public class VisionFSMSystem extends FSMSystem<VisionFSMSystem.VisionState> {
 	 * @param drivetrain source of gyro heading and consumer of accepted measurements
 	 * @param cameraConfig camera name, quality gates, and measurement noise
 	 */
-	public VisionFSMSystem(CommandSwerveDrivetrain drivetrain, Config cameraConfig) {
+	public VisionSystem(CommandSwerveDrivetrain drivetrain, Config cameraConfig) {
 		this(
 			cameraConfig,
 			drivetrain::getRobotRotation3d,
@@ -201,7 +201,7 @@ public class VisionFSMSystem extends FSMSystem<VisionFSMSystem.VisionState> {
 	 * @param yawRateSupplier measured yaw rate in degrees per second
 	 * @param poseConsumer consumer for accepted poses and their standard deviations
 	 */
-	public VisionFSMSystem(
+	public VisionSystem(
 		Config cameraConfig,
 		Supplier<Rotation3d> rotationSupplier,
 		Supplier<Double> yawRateSupplier,
@@ -217,7 +217,7 @@ public class VisionFSMSystem extends FSMSystem<VisionFSMSystem.VisionState> {
 	 * @param poseConsumer consumer for accepted poses and their standard deviations
 	 * @param seeder replaces the estimator pose with the first trustworthy fix
 	 */
-	public VisionFSMSystem(
+	public VisionSystem(
 		Config cameraConfig,
 		Supplier<Rotation3d> rotationSupplier,
 		Supplier<Double> yawRateSupplier,
@@ -255,16 +255,14 @@ public class VisionFSMSystem extends FSMSystem<VisionFSMSystem.VisionState> {
 		reset();
 	}
 
-	@Override
 	public void reset() {
 		// Preserve the last timestamp across mode changes so a frame is only fused once.
 		// Localization is preserved for the same reason: a seeded pose must outlive a mode change.
 		lastRejectionReason = RejectionReason.NO_TAGS;
-		setCurrentState(VisionState.WAITING_FOR_TAGS);
+		status = Status.WAITING_FOR_TAGS;
 	}
 
-	@Override
-	public void update(Input input) {
+	public void update() {
 		Rotation3d robotRotation = robotRotationSupplier.get();
 		LimelightHelpers.SetRobotOrientation_NoFlush(
 			config.limelightName(),
@@ -283,19 +281,14 @@ public class VisionFSMSystem extends FSMSystem<VisionFSMSystem.VisionState> {
 		// produced no localization pose" (missing field map or robot-space pose).
 		boolean cameraHasTarget = LimelightHelpers.getTV(config.limelightName());
 		boolean fused = fuseIfValid(estimate, tagPoseEstimate, cameraHasTarget);
-		setCurrentState(nextState(input));
+		status = switch (lastRejectionReason) {
+			case NONE -> Status.TRACKING;
+			case NO_TAGS -> Status.WAITING_FOR_TAGS;
+			default -> Status.REJECTING_ESTIMATE;
+		};
 		if (++updateCount % LOG_DIVISOR == 0) {
 			logResult(estimate, lastRejectionReason, fused, cameraHasTarget);
 		}
-	}
-
-	@Override
-	protected VisionState nextState(Input input) {
-		return switch (lastRejectionReason) {
-			case NONE -> VisionState.TRACKING;
-			case NO_TAGS -> VisionState.WAITING_FOR_TAGS;
-			default -> VisionState.REJECTING_ESTIMATE;
-		};
 	}
 
 	/**
@@ -466,7 +459,7 @@ public class VisionFSMSystem extends FSMSystem<VisionFSMSystem.VisionState> {
 
 	private void logResult(
 		PoseEstimate estimate, RejectionReason reason, boolean accepted, boolean cameraHasTarget) {
-		Logger.recordOutput("Vision/State", getCurrentState().toString());
+		Logger.recordOutput("Vision/State", status.toString());
 		Logger.recordOutput("Vision/Accepted", accepted);
 		Logger.recordOutput("Vision/RejectionReason", reason.toString());
 		Logger.recordOutput("Vision/Localized", localized);

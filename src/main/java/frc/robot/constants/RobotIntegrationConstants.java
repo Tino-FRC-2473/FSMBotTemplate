@@ -4,9 +4,9 @@ package frc.robot.constants;
 public final class RobotIntegrationConstants {
 	private RobotIntegrationConstants() { }
 
-	/** Driver Station USB port for the Xbox controller. */
+	/** Driver Station USB port for the driver gamepad. */
 	public static final int DRIVER_CONTROLLER_PORT = 0;
-	/** Driver Station USB port for the mechanism Xbox controller. */
+	/** Driver Station USB port for the mechanism gamepad. */
 	public static final int MECHANISM_CONTROLLER_PORT = 1;
 	/** Per-axis normalized stick deadband. */
 	public static final double DRIVER_DEADBAND = 0.08;

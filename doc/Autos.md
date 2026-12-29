@@ -1,7 +1,8 @@
 # Autos
 
 Autos use PathPlannerLib and come from the PathPlanner GUI. The template ships `Example Auto`,
-which follows `Example Path`.
+which follows `Example Path`. PathPlannerLib's 2027 `AutoBuilder.buildAutoChooser()` API
+provides the selectable GUI auto list published to the dashboard.
 
 ## Tested on the robot
 
@@ -9,7 +10,7 @@ Autos have run on the robot with `TestFSMSystem`: named commands changed `TestFS
 the path ran. Those runs used the old `Test/State1` to `Test/State5` names. The enum-derived
 names (`Test/TEST_STATE_1` to `Test/TEST_STATE_5`) and `NamedStateCommands` have not run on
 the robot yet. Autos have also run with AprilTags in view during the path. Watch
-`TestFSM/State` on SmartDashboard.
+`TestFSM/State` in AdvantageScope.
 
 ## Physics values are starting points
 
@@ -46,7 +47,7 @@ back-right.
 
 ## Run an auto
 
-1. Open the project in the 2026 PathPlanner GUI.
+1. Open the project in the 2027 PathPlanner GUI.
 2. Pick the routine in the dashboard **Auto Chooser**.
 3. Check that **Auto/Ready** is true.
 4. Put the robot at the starting pose of the routine.

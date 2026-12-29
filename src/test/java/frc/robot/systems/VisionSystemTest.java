@@ -13,11 +13,12 @@ import java.util.function.UnaryOperator;
 import frc.robot.constants.VisionConstants;
 import frc.robot.imported.LimelightHelpers.PoseEstimate;
 import frc.robot.imported.LimelightHelpers.RawFiducial;
-import frc.robot.systems.VisionFSMSystem.Config;
-import frc.robot.systems.VisionFSMSystem.FieldBounds;
-import frc.robot.systems.VisionFSMSystem.RejectionReason;
+import frc.robot.systems.VisionSystem.Config;
+import frc.robot.systems.VisionSystem.FieldBounds;
+import frc.robot.systems.VisionSystem.RejectionReason;
 
-class VisionFSMSystemTest {
+/** Unit tests for the vision processing system. */
+class VisionSystemTest {
 	private static final double NOW_SECONDS = 10.0;
 	private static final Config GENERIC_CONFIG = Config.defaults("limelight-example", 0);
 
@@ -26,13 +27,13 @@ class VisionFSMSystemTest {
 		PoseEstimate estimate = estimate(new Pose2d(2.0, 3.0, Rotation2d.fromDegrees(20)), 9.9, 0.05);
 
 		assertEquals(RejectionReason.NONE,
-			VisionFSMSystem.validateEstimate(estimate, NOW_SECONDS, GENERIC_CONFIG));
+			VisionSystem.validateEstimate(estimate, NOW_SECONDS, GENERIC_CONFIG));
 	}
 
 	@Test
 	void rejectsEstimateWithoutTags() {
 		assertEquals(RejectionReason.NO_TAGS,
-			VisionFSMSystem.validateEstimate(new PoseEstimate(), NOW_SECONDS, GENERIC_CONFIG));
+			VisionSystem.validateEstimate(new PoseEstimate(), NOW_SECONDS, GENERIC_CONFIG));
 	}
 
 	@Test
@@ -40,7 +41,7 @@ class VisionFSMSystemTest {
 		PoseEstimate estimate = estimate(new Pose2d(2.0, 3.0, new Rotation2d()), 9.0, 0.05);
 
 		assertEquals(RejectionReason.STALE,
-			VisionFSMSystem.validateEstimate(estimate, NOW_SECONDS, GENERIC_CONFIG));
+			VisionSystem.validateEstimate(estimate, NOW_SECONDS, GENERIC_CONFIG));
 	}
 
 	@Test
@@ -60,9 +61,9 @@ class VisionFSMSystemTest {
 			UnaryOperator.identity());
 
 		assertEquals(RejectionReason.NONE,
-			VisionFSMSystem.validateEstimate(estimate, NOW_SECONDS, GENERIC_CONFIG));
+			VisionSystem.validateEstimate(estimate, NOW_SECONDS, GENERIC_CONFIG));
 		assertEquals(RejectionReason.OUT_OF_FIELD,
-			VisionFSMSystem.validateEstimate(estimate, NOW_SECONDS, boundedConfig));
+			VisionSystem.validateEstimate(estimate, NOW_SECONDS, boundedConfig));
 	}
 
 	@Test
@@ -70,66 +71,66 @@ class VisionFSMSystemTest {
 		PoseEstimate estimate = estimate(new Pose2d(2.0, 3.0, new Rotation2d()), 9.9, 0.9);
 
 		assertEquals(RejectionReason.HIGH_AMBIGUITY,
-			VisionFSMSystem.validateEstimate(estimate, NOW_SECONDS, GENERIC_CONFIG));
+			VisionSystem.validateEstimate(estimate, NOW_SECONDS, GENERIC_CONFIG));
 	}
 
 	@Test
 	void onlyProcessesEachFiniteTimestampOnce() {
-		assertTrue(VisionFSMSystem.isTimestampNew(9.9, Double.NEGATIVE_INFINITY));
-		assertFalse(VisionFSMSystem.isTimestampNew(9.9, 9.9));
-		assertFalse(VisionFSMSystem.isTimestampNew(9.8, 9.9));
-		assertFalse(VisionFSMSystem.isTimestampNew(Double.NaN, 9.9));
+		assertTrue(VisionSystem.isTimestampNew(9.9, Double.NEGATIVE_INFINITY));
+		assertFalse(VisionSystem.isTimestampNew(9.9, 9.9));
+		assertFalse(VisionSystem.isTimestampNew(9.8, 9.9));
+		assertFalse(VisionSystem.isTimestampNew(Double.NaN, 9.9));
 	}
 
 	@Test
 	void seedsFromMultipleTagsAtAnyAllowedDistance() {
-		assertTrue(VisionFSMSystem.isSeedQualitySufficient(
+		assertTrue(VisionSystem.isSeedQualitySufficient(
 			estimate(new Pose2d(1.0, 1.0, new Rotation2d()), 9.9, 0.05, 2, 5.5)));
 	}
 
 	@Test
 	void seedsFromSingleTagInsideSeedDistance() {
-		assertTrue(VisionFSMSystem.isSeedQualitySufficient(
+		assertTrue(VisionSystem.isSeedQualitySufficient(
 			estimate(new Pose2d(1.0, 1.0, new Rotation2d()), 9.9, 0.05, 1, 2.5)));
 	}
 
 	@Test
 	void doesNotSeedFromSingleTagOutsideSeedDistance() {
-		assertFalse(VisionFSMSystem.isSeedQualitySufficient(
+		assertFalse(VisionSystem.isSeedQualitySufficient(
 			estimate(new Pose2d(1.0, 1.0, new Rotation2d()), 9.9, 0.05, 1, 4.5)));
 	}
 
 	@Test
 	void usesTagHeadingFromMultipleTagsAtAnyAllowedDistance() {
-		assertTrue(VisionFSMSystem.isHeadingMeasurementUsable(
+		assertTrue(VisionSystem.isHeadingMeasurementUsable(
 			estimate(new Pose2d(1.0, 1.0, new Rotation2d()), 9.9, 0.05, 2, 4.0),
 			NOW_SECONDS, GENERIC_CONFIG));
 	}
 
 	@Test
 	void usesTagHeadingFromSingleTagInsideSeedDistance() {
-		assertTrue(VisionFSMSystem.isHeadingMeasurementUsable(
+		assertTrue(VisionSystem.isHeadingMeasurementUsable(
 			estimate(new Pose2d(1.0, 1.0, new Rotation2d()), 9.9, 0.05, 1, 2.5),
 			NOW_SECONDS, GENERIC_CONFIG));
 	}
 
 	@Test
 	void ignoresTagHeadingFromSingleTagOutsideSeedDistance() {
-		assertFalse(VisionFSMSystem.isHeadingMeasurementUsable(
+		assertFalse(VisionSystem.isHeadingMeasurementUsable(
 			estimate(new Pose2d(1.0, 1.0, new Rotation2d()), 9.9, 0.05, 1, 4.5),
 			NOW_SECONDS, GENERIC_CONFIG));
 	}
 
 	@Test
 	void ignoresTagHeadingFromAmbiguousFrame() {
-		assertFalse(VisionFSMSystem.isHeadingMeasurementUsable(
+		assertFalse(VisionSystem.isHeadingMeasurementUsable(
 			estimate(new Pose2d(1.0, 1.0, new Rotation2d()), 9.9, 0.9, 2, 1.0),
 			NOW_SECONDS, GENERIC_CONFIG));
 	}
 
 	@Test
 	void ignoresTagHeadingWithoutAnEstimate() {
-		assertFalse(VisionFSMSystem.isHeadingMeasurementUsable(
+		assertFalse(VisionSystem.isHeadingMeasurementUsable(
 			null, NOW_SECONDS, GENERIC_CONFIG));
 	}
 
@@ -140,8 +141,8 @@ class VisionFSMSystemTest {
 			new Pose2d(1.0, 1.0, new Rotation2d()), 9.9, 0.9, 2, 1.0);
 
 		assertEquals(RejectionReason.HIGH_AMBIGUITY,
-			VisionFSMSystem.validateEstimate(ambiguous, NOW_SECONDS, GENERIC_CONFIG));
-		assertTrue(VisionFSMSystem.isSeedQualitySufficient(ambiguous));
+			VisionSystem.validateEstimate(ambiguous, NOW_SECONDS, GENERIC_CONFIG));
+		assertTrue(VisionSystem.isSeedQualitySufficient(ambiguous));
 	}
 
 	private static PoseEstimate estimate(

@@ -6,6 +6,7 @@ import java.util.List;
 import org.littletonrobotics.junction.Logger;
 
 import frc.robot.Robot;
+import frc.robot.constants.LoggingConstants;
 
 /**
  * The motor manager that facilitates pooling and logging motor outputs.
@@ -27,7 +28,7 @@ public class MotorManager {
 			}
 
 			// Log motor information
-			String prefix = MotorConstants.LOGGING_PREFIX;
+			String prefix = LoggingConstants.MOTOR_PREFIX;
 			Logger.recordOutput(prefix + motor.getIdentifier()
 					+ " Rotations", motor.getLoggedPosition());
 			Logger.recordOutput(prefix + motor.getIdentifier()

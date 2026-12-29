@@ -1,13 +1,13 @@
 # Controls
 
-## Xbox map
+## Gamepad map
 
 | Controller | Control | Action |
 | --- | --- | --- |
-| Driver | Left stick Y | Forward and backward |
-| Driver | Left stick X | Strafe left and right |
-| Driver | Right stick X | Rotate counterclockwise and clockwise |
-| Driver | Start | Reset field-centric forward |
+| Driver gamepad | Left stick Y | Forward and backward |
+| Driver gamepad | Left stick X | Strafe left and right |
+| Driver gamepad | Right stick X | Rotate counterclockwise and clockwise |
+| Driver gamepad | Start | Reset field-centric forward |
 
 To reset forward, point the robot toward the direction you want as "forward", then press
 Start. Start resets the field heading only. It does not reset the pose from vision.
@@ -16,12 +16,15 @@ Stick response is linear. Each axis gets its own deadband.
 
 ## Ports and settings
 
+WPILib's `Gamepad` uses the logical controls mapped by the Driver Station. Assign the driver
+and mechanism gamepads to the configured USB ports there.
+
 All of these are in `frc.robot.constants.RobotIntegrationConstants`:
 
 | Name | Default | Meaning |
 | --- | --- | --- |
-| `DRIVER_CONTROLLER_PORT` | `0` | Driver Xbox port |
-| `MECHANISM_CONTROLLER_PORT` | `1` | Mechanism Xbox port |
+| `DRIVER_CONTROLLER_PORT` | `0` | Driver gamepad port |
+| `MECHANISM_CONTROLLER_PORT` | `1` | Mechanism gamepad port |
 | `DRIVER_DEADBAND` | `0.08` | Per-axis stick deadband, normalized |
 | `MAX_LINEAR_SPEED_SCALE` | `1.0` | Fraction of the Tuner X free speed to allow |
 
@@ -33,7 +36,7 @@ path velocity limits for that.
 
 ## Input API
 
-`TeleopInput` owns the two Xbox controllers. Each FSM reads the read-only `Input` snapshot:
+`TeleopInput` owns the two gamepads. Each FSM reads the read-only `Input` snapshot:
 
 ```java
 public void update(Input input) {

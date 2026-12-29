@@ -16,8 +16,8 @@ public class ExampleFSMSystem extends FSMSystem<ExampleFSMSystem.FSMState> {
     @Override
     public void update(Input input) {
         switch (getCurrentState()) {
-            case START_STATE -> motor.set(0);
-            case OTHER_STATE -> motor.set(0.1);
+            case START_STATE -> motor.setThrottle(0);
+            case OTHER_STATE -> motor.setThrottle(0.1);
         }
         setCurrentState(nextState(input));
     }
@@ -120,15 +120,18 @@ the PathPlanner list.
 Two limits:
 
 - The command finishes at once. If the action needs time, add a wait step or a later marker.
-- A second setter can replace the state before the mechanism writes its output. Do not stack
-  setters in the same tick.
 
 To check this path, use `TestFSMSystem`. It has five states and no motor.
 `Robot.initializeMechanisms()` registers it and `Test/TEST_STATE_1` to
 `Test/TEST_STATE_5` before the autos load. Add those names to an auto, then watch
-`TestFSM/State` on SmartDashboard.
+`TestFSM/State` in AdvantageScope.
 
-`setState(state)` does the same thing from Java code.
+Mechanism implementations use the protected `setCurrentState(state)` helper for internal
+transitions. Use `setStateCommand(state)` when another system needs to request a state change.
+
+If a registered mechanism throws a runtime exception while updating, the robot resets the
+registered mechanisms and latches them off until robot code restarts. This intentionally
+favors stopping safely over allowing unaffected mechanisms to continue through the match.
 
 ## Copy the example
 

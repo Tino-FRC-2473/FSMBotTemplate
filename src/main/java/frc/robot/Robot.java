@@ -36,10 +36,10 @@ import frc.robot.systems.FSMSystem;
 import frc.robot.systems.NamedStateCommands;
 import frc.robot.systems.PathPlannerAutoSystem;
 import frc.robot.systems.TestFSMSystem;
-import frc.robot.systems.VisionFSMSystem;
+import frc.robot.systems.VisionSystem;
 
 /**
- * Robot lifecycle for Phoenix swerve, Xbox teleop, PathPlanner auto, and optional Limelight.
+ * Robot lifecycle for Phoenix swerve, gamepad teleop, PathPlanner auto, and optional Limelight.
  * Drivetrain hardware comes from unmodified robot-specific Phoenix Tuner X output;
  * autonomous physics and routines come from the PathPlanner GUI.
  */
@@ -51,7 +51,7 @@ public class Robot extends LoggedRobot {
 
 	private CommandSwerveDrivetrain drivetrain;
 	private DrivetrainFSMSystem drivetrainFSM;
-	private VisionFSMSystem visionFSM;
+	private VisionSystem visionSystem;
 	private PathPlannerAutoSystem autonomousSystem;
 	private TestFSMSystem testMechanism;
 	private final List<FSMSystem<?>> mechanisms = new ArrayList<>();
@@ -126,8 +126,8 @@ public class Robot extends LoggedRobot {
 			throw new IllegalStateException(
 				"Register mechanisms before loading autonomous routines");
 		}
-		if (mechanism instanceof DrivetrainFSMSystem || mechanism instanceof VisionFSMSystem) {
-			throw new IllegalArgumentException("Drivetrain and vision are not shared mechanisms");
+		if (mechanism instanceof DrivetrainFSMSystem) {
+			throw new IllegalArgumentException("The drivetrain is not a shared mechanism");
 		}
 		if (mechanisms.stream().anyMatch(existing -> existing == mechanism)) {
 			throw new IllegalArgumentException("Mechanism instance is already registered");
@@ -149,10 +149,10 @@ public class Robot extends LoggedRobot {
 			drivetrainFSM = new DrivetrainFSMSystem(
 				drivetrain,
 				driveConfig,
-				DrivetrainFSMSystem::mapXboxInput);
+				DrivetrainFSMSystem::mapGamepadInput);
 		} catch (RuntimeException error) {
 			drivetrainFSM = null;
-			visionFSM = null;
+			visionSystem = null;
 			drivetrain = null;
 			if (initializedDrivetrain != null) {
 				try {
@@ -181,11 +181,11 @@ public class Robot extends LoggedRobot {
 		}
 
 		try {
-			visionFSM = createVisionIfEnabled(
+			visionSystem = createVisionIfEnabled(
 				RobotIntegrationConstants.ENABLE_LIMELIGHT_VISION,
-				() -> new VisionFSMSystem(drivetrain, getVisionConfig()));
+				() -> new VisionSystem(drivetrain, getVisionConfig()));
 		} catch (RuntimeException error) {
-			visionFSM = null;
+			visionSystem = null;
 			report(
 				"Limelight vision did not start. The drivetrain still works. "
 					+ "Details: " + error);
@@ -198,9 +198,9 @@ public class Robot extends LoggedRobot {
 	 * @param visionFactory factory invoked only when vision is enabled
 	 * @return the created vision FSM, or null when vision is disabled
 	 */
-	static VisionFSMSystem createVisionIfEnabled(
+	static VisionSystem createVisionIfEnabled(
 		boolean enabled,
-		Supplier<VisionFSMSystem> visionFactory) {
+		Supplier<VisionSystem> visionFactory) {
 		Objects.requireNonNull(visionFactory, "visionFactory");
 		return enabled ? Objects.requireNonNull(visionFactory.get(), "visionFactory result") : null;
 	}
@@ -222,9 +222,9 @@ public class Robot extends LoggedRobot {
 	 * {@link RobotIntegrationConstants#ENABLE_LIMELIGHT_VISION} is true.
 	 * @return default camera configuration for the configured Limelight
 	 */
-	protected VisionFSMSystem.Config getVisionConfig() {
+	protected VisionSystem.Config getVisionConfig() {
 		// Defaults assume the camera mounting transform is configured in Limelight Web UI.
-		return VisionFSMSystem.Config.defaults(
+		return VisionSystem.Config.defaults(
 			RobotIntegrationConstants.LIMELIGHT_NAME,
 			RobotIntegrationConstants.APRILTAG_PIPELINE);
 	}
@@ -235,8 +235,8 @@ public class Robot extends LoggedRobot {
 		if (drivetrainFSM != null) {
 			drivetrainFSM.reset();
 		}
-		if (visionFSM != null) {
-			visionFSM.reset();
+		if (visionSystem != null) {
+			visionSystem.reset();
 		}
 		if (autonomousSystem != null && !mechanismFaulted) {
 			try {
@@ -266,26 +266,26 @@ public class Robot extends LoggedRobot {
 		cancelAutoAndReset();
 		// Teleop never ticks the scheduler; disabling it keeps a stray scheduled command visible.
 		CommandScheduler.getInstance().disable();
-		input.synchronize();
-		mechanismControllerWasConnected = input.isMechanismControllerConnected();
+		Input snapshot = input.synchronize();
+		mechanismControllerWasConnected = snapshot.isMechanismControllerConnected();
 		if (drivetrainFSM != null) {
 			drivetrainFSM.reset();
 		}
-		if (visionFSM != null) {
-			visionFSM.reset();
+		if (visionSystem != null) {
+			visionSystem.reset();
 		}
 	}
 
 	@Override
 	public void teleopPeriodic() {
-		input.poll();
-		if (drivetrain != null && input.getButtonPressed(ButtonInput.DRIVETRAIN_RESEED)) {
+		Input snapshot = input.poll();
+		if (drivetrain != null && snapshot.getButtonPressed(ButtonInput.DRIVETRAIN_RESEED)) {
 			drivetrain.seedFieldCentric();
 		}
 		if (drivetrainFSM != null) {
-			drivetrainFSM.update(input);
+			drivetrainFSM.update(snapshot);
 		}
-		boolean mechanismConnected = input.isMechanismControllerConnected();
+		boolean mechanismConnected = snapshot.isMechanismControllerConnected();
 		if (mechanismControllerWasConnected && !mechanismConnected) {
 			try {
 				resetMechanisms();
@@ -294,7 +294,7 @@ public class Robot extends LoggedRobot {
 			}
 		}
 		// Keep ticking without input: sensor/timer transitions must survive a missing controller.
-		updateMechanisms(mechanismConnected ? input : null);
+		updateMechanisms(mechanismConnected ? snapshot : null);
 		mechanismControllerWasConnected = mechanismConnected;
 		updateVisionSafely();
 	}
@@ -321,8 +321,8 @@ public class Robot extends LoggedRobot {
 		if (drivetrainFSM != null) {
 			drivetrainFSM.reset();
 		}
-		if (visionFSM != null) {
-			visionFSM.reset();
+		if (visionSystem != null) {
+			visionSystem.reset();
 		}
 	}
 
@@ -405,11 +405,11 @@ public class Robot extends LoggedRobot {
 	}
 
 	private void updateVisionSafely() {
-		if (visionFSM == null) {
+		if (visionSystem == null) {
 			return;
 		}
 		try {
-			visionFSM.update(null);
+			visionSystem.update();
 			visionReadFailures = 0;
 		} catch (RuntimeException error) {
 			visionReadFailures++;
@@ -419,7 +419,7 @@ public class Robot extends LoggedRobot {
 				report("Limelight read failed. The robot will try again next loop. " + detail);
 			}
 			if (visionReadFailures >= VisionConstants.MAX_CONSECUTIVE_READ_FAILURES) {
-				visionFSM = null;
+				visionSystem = null;
 				report(
 					"Limelight vision stopped after repeated read failures. Drive still "
 						+ "works: " + detail);

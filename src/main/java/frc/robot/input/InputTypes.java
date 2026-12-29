@@ -6,7 +6,7 @@ import static frc.robot.input.InputTypes.ControllerType.DRIVE;
 public final class InputTypes {
 	private InputTypes() { }
 
-	/** Which Xbox controller owns an input. */
+	/** Which gamepad owns an input. */
 	public enum ControllerType {
 		DRIVE,
 		MECH

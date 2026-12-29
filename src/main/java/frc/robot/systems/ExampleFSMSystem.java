@@ -8,6 +8,7 @@ import com.revrobotics.spark.SparkMax;
 // Robot Imports
 import frc.robot.HardwareMap;
 import frc.robot.input.Input;
+import org.wpilib.hardware.bus.CANPort;
 import frc.robot.motors.SparkMaxWrapper;
 
 /**
@@ -30,7 +31,7 @@ public class ExampleFSMSystem extends FSMSystem<ExampleFSMSystem.FSMState> {
 
 	// Hardware devices should be owned by one and only one system. They must
 	// be private to their owner system and may not be used elsewhere.
-	private SparkMaxWrapper exampleMotor;
+	private SparkMax exampleMotor;
 
 	/* ======================== Constructor ======================== */
 	/**
@@ -42,6 +43,7 @@ public class ExampleFSMSystem extends FSMSystem<ExampleFSMSystem.FSMState> {
 		// Perform hardware init using a wrapper class
 		// this is so we can see motor outputs during simulation
 		exampleMotor = new SparkMaxWrapper(
+			CANPort.CAN_S0,
 			HardwareMap.CAN_ID_EXAMPLE_MOTOR,
 			SparkMax.MotorType.kBrushless);
 
@@ -111,7 +113,7 @@ public class ExampleFSMSystem extends FSMSystem<ExampleFSMSystem.FSMState> {
 	 *        the robot is in autonomous mode.
 	 */
 	private void handleStartState(Input input) {
-		exampleMotor.set(0);
+		exampleMotor.setThrottle(0);
 	}
 	/**
 	 * Handle behavior in OTHER_STATE.
@@ -119,7 +121,7 @@ public class ExampleFSMSystem extends FSMSystem<ExampleFSMSystem.FSMState> {
 	 *        the robot is in autonomous mode.
 	 */
 	private void handleOtherState(Input input) {
-		exampleMotor.set(MOTOR_RUN_POWER);
+		exampleMotor.setThrottle(MOTOR_RUN_POWER);
 	}
 
 }

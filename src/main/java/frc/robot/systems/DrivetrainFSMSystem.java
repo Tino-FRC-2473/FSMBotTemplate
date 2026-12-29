@@ -6,6 +6,7 @@ import java.util.function.Function;
 import org.littletonrobotics.junction.Logger;
 
 import org.wpilib.math.util.MathUtil;
+import frc.robot.constants.LoggingConstants;
 import frc.robot.input.Input;
 import frc.robot.input.InputTypes.AxialInput;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
@@ -15,8 +16,6 @@ import frc.robot.subsystems.CommandSwerveDrivetrain;
  * abstraction; per-axis deadband, speed scaling, and all stop behavior are handled here.
  */
 public class DrivetrainFSMSystem extends FSMSystem<DrivetrainFSMSystem.DriveState> {
-	private static final String STATE_LOG_KEY = "Drivetrain/FSMState";
-
 	/** Drive output state reported once per tick. */
 	public enum DriveState {
 		/** No usable controller or every axis inside the deadband; zero demand is commanded. */
@@ -132,11 +131,11 @@ public class DrivetrainFSMSystem extends FSMSystem<DrivetrainFSMSystem.DriveStat
 	}
 
 	/**
-	 * Convenience mapper for the built-in Xbox input abstraction.
+	 * Convenience mapper for the Driver Station gamepad input snapshot.
 	 * @param input teleop snapshot, or null outside teleop
 	 * @return normalized chassis demand, or zero demand when there is no driver
 	 */
-	public static DriveInput mapXboxInput(Input input) {
+	public static DriveInput mapGamepadInput(Input input) {
 		if (input == null || !input.isDriverControllerConnected()) {
 			return new DriveInput(0.0, 0.0, 0.0);
 		}
@@ -193,7 +192,7 @@ public class DrivetrainFSMSystem extends FSMSystem<DrivetrainFSMSystem.DriveStat
 		DriveState state = getCurrentState();
 		if (state != lastLoggedState) {
 			lastLoggedState = state;
-			Logger.recordOutput(STATE_LOG_KEY, state.toString());
+			Logger.recordOutput(LoggingConstants.DRIVETRAIN_FSM_STATE, state.toString());
 		}
 	}
 

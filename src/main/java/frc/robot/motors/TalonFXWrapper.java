@@ -8,7 +8,6 @@ import static java.lang.Math.PI;
 import com.ctre.phoenix6.hardware.TalonFX;
 
 import com.ctre.phoenix6.CANBus;
-import com.ctre.phoenix6.controls.DutyCycleOut;
 
 import org.wpilib.math.system.DCMotor;
 import org.wpilib.math.system.Models;
@@ -37,7 +36,7 @@ public class TalonFXWrapper extends TalonFX implements LoggedMotor {
 	 * @param deviceId the CAN ID of the motor
 	 */
 	public TalonFXWrapper(int deviceId) {
-		this(deviceId, MotorConstants.DEFAULT_TALONFX_CONFIG);
+		this(deviceId, new CANBus(""), MotorConstants.DEFAULT_TALONFX_CONFIG);
 	}
 
 	/**
@@ -46,7 +45,16 @@ public class TalonFXWrapper extends TalonFX implements LoggedMotor {
 	 * @param motorConfigs the motor type
 	 */
 	public TalonFXWrapper(int deviceId, DCMotor motorConfigs) {
-		this(deviceId, "", motorConfigs);
+		this(deviceId, new CANBus(""), motorConfigs);
+	}
+
+	/**
+	 * Constructor with device ID and CAN bus.
+	 * @param deviceId the CAN ID of the motor
+	 * @param canbus the CAN bus object
+	 */
+	public TalonFXWrapper(int deviceId, CANBus canbus) {
+		this(deviceId, canbus, MotorConstants.DEFAULT_TALONFX_CONFIG);
 	}
 
 	/**
@@ -55,7 +63,7 @@ public class TalonFXWrapper extends TalonFX implements LoggedMotor {
 	 * @param canbus the string form of the canbus
 	 */
 	public TalonFXWrapper(int deviceId, String canbus) {
-		this(deviceId, canbus, DCMotor.getKrakenX60Foc(1));
+		this(deviceId, new CANBus(canbus), DCMotor.getKrakenX60Foc(1));
 	}
 
 	/**
@@ -65,8 +73,18 @@ public class TalonFXWrapper extends TalonFX implements LoggedMotor {
 	 * @param motorConfigs the motor type
 	 */
 	public TalonFXWrapper(int deviceId, String canbus, DCMotor motorConfigs) {
+		this(deviceId, new CANBus(canbus), motorConfigs);
+	}
+
+	/**
+	 * Constructor with device ID, CAN bus, and motor model.
+	 * @param deviceId the CAN ID of the motor
+	 * @param canbus the CAN bus object
+	 * @param motorConfigs the motor type
+	 */
+	public TalonFXWrapper(int deviceId, CANBus canbus, DCMotor motorConfigs) {
 		// Initialize motor
-		super(deviceId, new CANBus(canbus));
+		super(deviceId, canbus);
 		init();
 
 		// Create sim instance
@@ -121,10 +139,6 @@ public class TalonFXWrapper extends TalonFX implements LoggedMotor {
 	@Override
 	public double getLoggedSetpoint() {
 		return getDutyCycle().getValue();
-	}
-
-	public void set(double speed) {
-		setControl(new DutyCycleOut(speed));
 	}
 
 	@Override
