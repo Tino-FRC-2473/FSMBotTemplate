@@ -32,7 +32,10 @@ When you replace the file, make these three edits again. Then check the signs on
 ## 3. CAN IDs
 
 The drivetrain CAN IDs, encoder offsets, module positions, and gains all live in
-`TunerConstants`. Do not copy them into the `constants` package.
+`TunerConstants`. The dev-bot IDs count modules counterclockwise from back-right:
+1 = back-right, 2 = front-right, 3 = front-left, and 4 = back-left. The second digit
+identifies the device: 0 = CANcoder, 1 = drive motor, and 2 = steer motor. The Pigeon is
+CAN ID 33 per the wiring chart. Do not copy drivetrain IDs into the `constants` package.
 
 Add your mechanism IDs to `frc.robot.HardwareMap` and read them from there. The template
 keeps one example line for you to copy.

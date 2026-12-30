@@ -1,5 +1,7 @@
 package frc.robot.input;
 
+import org.littletonrobotics.junction.Logger;
+
 import org.wpilib.driverstation.Gamepad;
 import frc.robot.constants.RobotIntegrationConstants;
 import frc.robot.input.InputTypes.AxialInput;
@@ -51,6 +53,13 @@ public final class TeleopInput {
 			};
 			snapshot.sampleButton(button, connected && readButton(button));
 		}
+		Logger.recordOutput("Teleop/Input/DriverConnected", driverConnected);
+		Logger.recordOutput("Teleop/Input/Forward",
+			snapshot.getAxisValue(AxialInput.DRIVETRAIN_DRIVE_X));
+		Logger.recordOutput("Teleop/Input/Strafe",
+			snapshot.getAxisValue(AxialInput.DRIVETRAIN_DRIVE_Y));
+		Logger.recordOutput("Teleop/Input/Rotate",
+			snapshot.getAxisValue(AxialInput.DRIVETRAIN_ROTATE));
 	}
 
 	private boolean readButton(ButtonInput button) {

@@ -42,6 +42,12 @@ import frc.robot.generated.TunerConstants.TunerSwerveDrivetrain;
 public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Subsystem {
 	private static final double SIM_LOOP_PERIOD_SECONDS = 0.005;
 	private static final Rotation2d BLUE_OPERATOR_FORWARD = Rotation2d.ZERO;
+	private static final double SIMULATION_FIELD_LENGTH_METERS = 16.54;
+	private static final double SIMULATION_FIELD_WIDTH_METERS = 8.07;
+	private static final Pose2d SIMULATION_STARTING_POSE = new Pose2d(
+		SIMULATION_FIELD_LENGTH_METERS / 2.0,
+		SIMULATION_FIELD_WIDTH_METERS / 2.0,
+		Rotation2d.ZERO);
 
 	private final SwerveRequest.FieldCentric fieldCentricRequest = new SwerveRequest.FieldCentric()
 		.withDriveRequestType(DriveRequestType.OpenLoopVoltage)
@@ -73,6 +79,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 		setOperatorForwardDirectionCustom(BLUE_OPERATOR_FORWARD);
 		registerTelemetry(this::logDrivetrainTelemetry);
 		if (Utils.isSimulation()) {
+			resetPose(SIMULATION_STARTING_POSE);
 			startSimulationThread();
 		}
 	}

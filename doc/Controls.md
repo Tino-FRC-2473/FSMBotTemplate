@@ -59,6 +59,14 @@ The getters do not use up the edge.
 To add an action, edit two places: the enum in `InputTypes`, and the physical binding in
 `TeleopInput`.
 
+## Simulation input check
+
+The WPILib simulation GUI's keyboard joystick must be assigned to driver port `0`. During
+teleop, AdvantageScope should show `Teleop/Input/DriverConnected` as `true`; pressing a
+mapped drive key should change `Teleop/Input/Forward`, `Strafe`, or `Rotate`. Those values
+should then produce nonzero `Drivetrain/Chassis/CommandedVx_mps`,
+`CommandedVy_mps`, or `CommandedOmega_radps`.
+
 ## Controller disconnects
 
 - **Driver disconnect**: the drivetrain commands zero. Drive works again after the
