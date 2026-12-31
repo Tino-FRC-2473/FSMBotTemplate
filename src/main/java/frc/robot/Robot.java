@@ -3,120 +3,417 @@
 // the WPILib BSD license file in the root directory of this project.
 package frc.robot;
 
-// WPILib Imports
-import edu.wpi.first.wpilibj.TimedRobot;
+import com.ctre.phoenix6.SignalLogger;
+import com.ctre.phoenix6.StatusCode;
 
-// Systems
-import frc.robot.systems.ExampleFSMSystem;
-import frc.robot.systems.FSMSystem;
-import frc.robot.systems.PlaceholderFSMSystem;
+import org.wpilib.units.Units;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.framework.RobotBase;
+import org.littletonrobotics.junction.LoggedRobot;
+import org.wpilib.smartdashboard.Field2d;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.command2.CommandScheduler;
+import org.littletonrobotics.junction.Logger;
+import org.littletonrobotics.junction.networktables.NT4Publisher;
+import org.wpilib.tunable.Tunables;
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Supplier;
+
+import frc.robot.constants.RobotIntegrationConstants;
+import frc.robot.constants.VisionConstants;
+import frc.robot.generated.TunerConstants;
+import frc.robot.input.Input;
+import frc.robot.input.InputTypes.ButtonInput;
+import frc.robot.input.TeleopInput;
 import frc.robot.motors.MotorManager;
-import frc.robot.systems.AutoHandlerSystem;
-import frc.robot.systems.AutoHandlerSystem.AutoPath;
+import frc.robot.subsystems.CommandSwerveDrivetrain;
+import frc.robot.systems.DrivetrainFSMSystem;
+import frc.robot.systems.FSMSystem;
+import frc.robot.systems.TestFSMSystem;
+import frc.robot.systems.VisionSystem;
 
 /**
- * The VM is configured to automatically run this class, and to call the functions corresponding to
- * each mode, as described in the TimedRobot documentation.
+ * Robot lifecycle for Phoenix swerve, gamepad teleop, and optional Limelight.
+ * Drivetrain hardware comes from unmodified robot-specific Phoenix Tuner X output.
  */
-public class Robot extends TimedRobot {
+public class Robot extends LoggedRobot {
+	private static boolean loggingConfigured;
+
 	private TeleopInput input;
+	private final Field2d field = new Field2d();
 
-	// Systems
-	private FSMSystem<?> subSystem1;
-	private ExampleFSMSystem subSystem2;
-	private ExampleFSMSystem subSystem3;
+	private CommandSwerveDrivetrain drivetrain;
+	private DrivetrainFSMSystem drivetrainFSM;
+	private VisionSystem visionSystem;
+	private TestFSMSystem testMechanism;
+	private final List<FSMSystem<?>> mechanisms = new ArrayList<>();
+	private final Map<FSMSystem<?>, Object> mechanismLoggedStates = new IdentityHashMap<>();
+	private boolean mechanismRegistrationClosed;
+	private boolean mechanismFaulted;
+	private boolean mechanismControllerWasConnected;
+	private int visionReadFailures;
+	private String lastVisionFailure = "";
 
-	private AutoHandlerSystem autoHandler;
+	/** Configure AdvantageKit logging before any robot devices are constructed. */
+	public Robot() {
+		// Logging crashed robot code once. Test it on your robot before you rely on it.
+		configureLogging();
+	}
 
-	/**
-	 * This function is run when the robot is first started up and should be used for any
-	 * initialization code.
-	 */
-	@Override
-	public void robotInit() {
-		System.out.println("robotInit");
-		input = new TeleopInput();
-
-		// Instantiate all systems here
-		subSystem2 = new ExampleFSMSystem();
-		subSystem3 = new ExampleFSMSystem();
-
-		// you can swap out FSM systems if neccesary
-		// this may be needed if you want different behavior in sim
-		// do not instantiate something that would try to use hardware you don't have
-		if (HardwareMap.isExampleFSMEnabled()) {
-			subSystem1 = new ExampleFSMSystem();
-		} else {
-			subSystem1 = new PlaceholderFSMSystem();
+	/** Start AdvantageKit once before any robot devices are initialized. */
+	private static synchronized void configureLogging() {
+		if (loggingConfigured) {
+			return;
 		}
-
-		autoHandler = new AutoHandlerSystem((ExampleFSMSystem) subSystem1, subSystem2, subSystem3);
+		Logger.recordMetadata("Project", "FRC Swerve Robot");
+		Logger.addDataReceiver(new NT4Publisher());
+		Logger.start();
+		loggingConfigured = true;
 	}
 
 	@Override
-	public void autonomousInit() {
-		System.out.println("-------- Autonomous Init --------");
-		autoHandler.reset(AutoPath.PATH1);
+	public void driverStationConnected() {
+		// Phoenix logs signals to hoot files by default. Nothing here reads them, and the
+		// logging costs loop time on a roboRIO that is already busy.
+		try {
+			StatusCode status = SignalLogger.enableAutoLogging(false);
+			if (!status.isOK()) {
+				report("Phoenix signal logging is still on: " + status.getName());
+			}
+		} catch (RuntimeException error) {
+			report("Could not turn off Phoenix signal logging: " + error);
+		}
+		input = new TeleopInput();
+		Tunables.publish("Field", field);
+		try {
+			initializeMechanisms();
+		} catch (RuntimeException error) {
+			mechanismFaulted = true;
+			report("Mechanism initialization failed: " + error);
+			resetMechanismsSafely();
+		} finally {
+			mechanismRegistrationClosed = true;
+		}
+		initializeFromTunerConstants();
+	}
+
+	/**
+	 * Construct and register robot-specific mechanisms here. Replace the test mechanism
+	 * with real ones.
+	 */
+	protected void initializeMechanisms() {
+		testMechanism = new TestFSMSystem();
+		registerMechanism(testMechanism);
+	}
+
+	/**
+	 * Add a shared mechanism once; drivetrain and vision keep their dedicated lifecycle.
+	 * @param mechanism mechanism to tick and reset with the other shared mechanisms
+	 */
+	protected final void registerMechanism(FSMSystem<?> mechanism) {
+		Objects.requireNonNull(mechanism, "mechanism");
+		if (mechanismRegistrationClosed) {
+			throw new IllegalStateException(
+				"Register mechanisms during initialization");
+		}
+		if (mechanism instanceof DrivetrainFSMSystem) {
+			throw new IllegalArgumentException("The drivetrain is not a shared mechanism");
+		}
+		if (mechanisms.stream().anyMatch(existing -> existing == mechanism)) {
+			throw new IllegalArgumentException("Mechanism instance is already registered");
+		}
+		mechanisms.add(mechanism);
+	}
+
+	private void initializeFromTunerConstants() {
+		CommandSwerveDrivetrain initializedDrivetrain = null;
+		try {
+			initializedDrivetrain = TunerConstants.createDrivetrain();
+			DrivetrainFSMSystem.Config driveConfig = DrivetrainFSMSystem.configFromGeometry(
+				TunerConstants.kSpeedAt12Volts.in(Units.MetersPerSecond),
+				RobotIntegrationConstants.MAX_LINEAR_SPEED_SCALE,
+				initializedDrivetrain.getMaximumModuleRadiusMeters(),
+				RobotIntegrationConstants.DRIVER_DEADBAND);
+
+			drivetrain = initializedDrivetrain;
+			drivetrainFSM = new DrivetrainFSMSystem(
+				drivetrain,
+				driveConfig,
+				DrivetrainFSMSystem::mapGamepadInput);
+		} catch (RuntimeException error) {
+			drivetrainFSM = null;
+			visionSystem = null;
+			drivetrain = null;
+			if (initializedDrivetrain != null) {
+				try {
+					initializedDrivetrain.close();
+				} catch (RuntimeException closeError) {
+					error.addSuppressed(closeError);
+				}
+			}
+			report(
+				"Drivetrain did not start. Check CAN IDs, module order, and TunerConstants. "
+					+ "Details: " + error);
+			return;
+		}
+
+		try {
+			visionSystem = createVisionIfEnabled(
+				RobotIntegrationConstants.ENABLE_LIMELIGHT_VISION,
+				() -> new VisionSystem(drivetrain, getVisionConfig()));
+		} catch (RuntimeException error) {
+			visionSystem = null;
+			report(
+				"Limelight vision did not start. The drivetrain still works. "
+					+ "Details: " + error);
+		}
+	}
+
+	/**
+	 * Lazily create the camera integration so the disabled path has no side effects.
+	 * @param enabled whether Limelight vision is configured for this robot
+	 * @param visionFactory factory invoked only when vision is enabled
+	 * @return the created vision FSM, or null when vision is disabled
+	 */
+	static VisionSystem createVisionIfEnabled(
+		boolean enabled,
+		Supplier<VisionSystem> visionFactory) {
+		Objects.requireNonNull(visionFactory, "visionFactory");
+		return enabled ? Objects.requireNonNull(visionFactory.get(), "visionFactory result") : null;
+	}
+
+	/**
+	 * Report failures on hardware and warnings in simulation so desktop tests stay readable.
+	 * @param message diagnostic text to publish to the Driver Station
+	 */
+	private void report(String message) {
+		if (RobotBase.isReal()) {
+			DriverStationErrors.reportError(message, false);
+		} else {
+			DriverStationErrors.reportWarning(message, false);
+		}
+	}
+
+	/**
+	 * Camera settings used only when
+	 * {@link RobotIntegrationConstants#ENABLE_LIMELIGHT_VISION} is true.
+	 * @return default camera configuration for the configured Limelight
+	 */
+	protected VisionSystem.Config getVisionConfig() {
+		// Defaults assume the camera mounting transform is configured in Limelight Web UI.
+		return VisionSystem.Config.defaults(
+			RobotIntegrationConstants.LIMELIGHT_NAME,
+			RobotIntegrationConstants.APRILTAG_PIPELINE);
+	}
+
+	@Override
+	public void autonomousStart() {
+		resetMechanismsSafely();
+		if (drivetrainFSM != null) {
+			drivetrainFSM.reset();
+		}
+		if (visionSystem != null) {
+			visionSystem.reset();
+		}
 	}
 
 	@Override
 	public void autonomousPeriodic() {
-		autoHandler.update();
-
-		// logs motor values
-		MotorManager.update();
+		if (drivetrainFSM != null) {
+			drivetrainFSM.update(null);
+		}
+		updateVisionSafely();
 	}
 
 	@Override
-	public void teleopInit() {
-		System.out.println("-------- Teleop Init --------");
-		subSystem1.reset();
-		subSystem2.reset();
-		subSystem3.reset();
+	public void teleopStart() {
+		resetMechanismsSafely();
+		// Teleop never ticks the scheduler; disabling it keeps a stray scheduled command visible.
+		CommandScheduler.getInstance().disable();
+		Input snapshot = input.synchronize();
+		mechanismControllerWasConnected = snapshot.isMechanismControllerConnected();
+		if (drivetrainFSM != null) {
+			drivetrainFSM.reset();
+		}
+		if (visionSystem != null) {
+			visionSystem.reset();
+		}
 	}
 
 	@Override
 	public void teleopPeriodic() {
-		subSystem1.update(input);
-		subSystem2.update(input);
-		subSystem3.update(input);
-
-		// logs motor values
-		MotorManager.update();
+		Input snapshot = input.poll();
+		if (drivetrain != null && snapshot.getButtonPressed(ButtonInput.DRIVETRAIN_RESEED)) {
+			drivetrain.seedFieldCentric();
+		}
+		if (drivetrainFSM != null) {
+			drivetrainFSM.update(snapshot);
+		}
+		boolean mechanismConnected = snapshot.isMechanismControllerConnected();
+		if (mechanismControllerWasConnected && !mechanismConnected) {
+			try {
+				resetMechanisms();
+			} catch (RuntimeException error) {
+				report("The mechanism controller disconnected and the reset failed: " + error);
+			}
+		}
+		// Keep ticking without input: sensor/timer transitions must survive a missing controller.
+		updateMechanisms(mechanismConnected ? snapshot : null);
+		mechanismControllerWasConnected = mechanismConnected;
+		updateVisionSafely();
 	}
 
 	@Override
-	public void disabledInit() {
-		System.out.println("-------- Disabled Init --------");
+	public void disabledStart() {
+		resetMechanismsSafely();
+		if (drivetrainFSM != null) {
+			drivetrainFSM.update(null);
+		}
 	}
 
 	@Override
 	public void disabledPeriodic() {
-
+		if (drivetrainFSM != null) {
+			drivetrainFSM.update(null);
+		}
+		updateVisionSafely();
 	}
 
 	@Override
-	public void testInit() {
-		System.out.println("-------- Test Init --------");
+	public void utilityStart() {
+		resetMechanismsSafely();
+		if (drivetrainFSM != null) {
+			drivetrainFSM.reset();
+		}
+		if (visionSystem != null) {
+			visionSystem.reset();
+		}
 	}
 
 	@Override
-	public void testPeriodic() {
-
-	}
-
-	/* Simulation mode handlers, only used for simulation testing  */
-	@Override
-	public void simulationInit() {
-		System.out.println("-------- Simulation Init --------");
+	public void utilityPeriodic() {
+		if (drivetrainFSM != null) {
+			drivetrainFSM.update(null);
+		}
+		updateVisionSafely();
 	}
 
 	@Override
-	public void simulationPeriodic() {
-
+	public void robotPeriodic() {
+		if (drivetrain != null) {
+			Pose2d pose = drivetrain.getPose();
+			field.setRobotPose(pose);
+			Logger.recordOutput("Field/Robot", pose);
+		}
+		MotorManager.update();
 	}
 
-	// Do not use robotPeriodic. Use mode specific periodic methods instead.
+	/** Leave shared mechanisms in their safe reset state. */
+	private void resetMechanismsSafely() {
+		try {
+			resetMechanisms();
+		} catch (RuntimeException error) {
+			report("Mechanism cleanup failed: " + error);
+		}
+	}
+
+	private void updateMechanisms(Input mechanismInput) {
+		if (mechanismFaulted) {
+			return;
+		}
+		try {
+			for (FSMSystem<?> mechanism : mechanisms) {
+				mechanism.update(mechanismInput);
+				logMechanismState(mechanism);
+			}
+		} catch (RuntimeException error) {
+			mechanismFaulted = true;
+			resetMechanismsSafely();
+			report(
+				"A mechanism update failed. Mechanisms stay stopped until robot code "
+					+ "restarts: " + error);
+		}
+	}
+
+	private void logMechanismState(FSMSystem<?> mechanism) {
+		Object state = mechanism.getCurrentState();
+		if (!Objects.equals(state, mechanismLoggedStates.get(mechanism))) {
+			mechanismLoggedStates.put(mechanism, state);
+			Logger.recordOutput(
+				"Mechanism/" + mechanism.getClass().getSimpleName() + "/State",
+				String.valueOf(state));
+		}
+	}
+
+	final void resetMechanisms() {
+		RuntimeException failure = null;
+		for (FSMSystem<?> mechanism : mechanisms) {
+			try {
+				mechanism.reset();
+			} catch (RuntimeException error) {
+				mechanismFaulted = true;
+				if (failure == null) {
+					failure = new IllegalStateException(
+						"One or more mechanisms could not reset safely");
+				}
+				failure.addSuppressed(error);
+			}
+		}
+		if (failure != null) {
+			throw failure;
+		}
+	}
+
+	private void updateVisionSafely() {
+		if (visionSystem == null) {
+			return;
+		}
+		try {
+			visionSystem.update();
+			visionReadFailures = 0;
+		} catch (RuntimeException error) {
+			visionReadFailures++;
+			String detail = describeVisionFailure(error);
+			if (!detail.equals(lastVisionFailure)) {
+				lastVisionFailure = detail;
+				report("Limelight read failed. The robot will try again next loop. " + detail);
+			}
+			if (visionReadFailures >= VisionConstants.MAX_CONSECUTIVE_READ_FAILURES) {
+				visionSystem = null;
+				report(
+					"Limelight vision stopped after repeated read failures. Drive still "
+						+ "works: " + detail);
+			}
+		}
+	}
+
+	private static String describeVisionFailure(RuntimeException error) {
+		StackTraceElement[] trace = error.getStackTrace();
+		String type = error.getClass().getSimpleName();
+		if (trace.length == 0) {
+			return type;
+		}
+		StackTraceElement frame = trace[0];
+		return type + " at " + frame.getClassName() + "." + frame.getMethodName()
+			+ "(" + frame.getFileName() + ":" + frame.getLineNumber() + ")";
+	}
+
 	@Override
-	public void robotPeriodic() { }
+	public void close() {
+		try {
+			resetMechanismsSafely();
+		} finally {
+			try {
+				if (drivetrain != null) {
+					drivetrain.close();
+				}
+			} finally {
+				super.close();
+			}
+		}
+	}
 }

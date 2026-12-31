@@ -6,17 +6,23 @@ package frc.robot.systems;
 import com.revrobotics.spark.SparkMax;
 
 // Robot Imports
-import frc.robot.TeleopInput;
-import frc.robot.motors.SparkMaxWrapper;
 import frc.robot.HardwareMap;
-import frc.robot.systems.AutoHandlerSystem.AutoFSMState;
+import frc.robot.input.Input;
+import org.wpilib.hardware.bus.CANPort;
+import frc.robot.motors.SparkMaxWrapper;
 
-enum FSMState {
-	START_STATE,
-	OTHER_STATE
-}
+/**
+ * Example mechanism with one motor and two states.
+ * Duplicate this file, rename the class and its state enum, and write the code for your
+ * mechanism in the copy. Keep this file unchanged so the example stays correct.
+ */
+public class ExampleFSMSystem extends FSMSystem<ExampleFSMSystem.FSMState> {
+	/** States for the example mechanism. */
+	public enum FSMState {
+		START_STATE,
+		OTHER_STATE
+	}
 
-public class ExampleFSMSystem extends FSMSystem<FSMState> {
 	/* ======================== Constants ======================== */
 
 	private static final float MOTOR_RUN_POWER = 0.1f;
@@ -35,9 +41,11 @@ public class ExampleFSMSystem extends FSMSystem<FSMState> {
 	 */
 	public ExampleFSMSystem() {
 		// Perform hardware init using a wrapper class
-		// this is so we can see motor outputs during simulatiuons
-		exampleMotor = new SparkMaxWrapper(HardwareMap.CAN_ID_SPARK_SHOOTER,
-										SparkMax.MotorType.kBrushless);
+		// this is so we can see motor outputs during simulation
+		exampleMotor = new SparkMaxWrapper(
+			CANPort.CAN_S0,
+			HardwareMap.CAN_ID_EXAMPLE_MOTOR,
+			SparkMax.MotorType.kBrushless);
 
 		// Reset state machine
 		reset();
@@ -57,7 +65,7 @@ public class ExampleFSMSystem extends FSMSystem<FSMState> {
 	}
 
 	@Override
-	public void update(TeleopInput input) {
+	public void update(Input input) {
 		switch (getCurrentState()) {
 			case START_STATE:
 				handleStartState(input);
@@ -73,31 +81,22 @@ public class ExampleFSMSystem extends FSMSystem<FSMState> {
 		setCurrentState(nextState(input));
 	}
 
-	@Override
-	public boolean updateAutonomous(AutoFSMState autoState) {
-		switch (autoState) {
-			case STATE1:
-				return handleAutoState1();
-			case STATE2:
-				return handleAutoState2();
-			case STATE3:
-				return handleAutoState3();
-			default:
-				return true;
-		}
-	}
-
 	/* ======================== Protected methods ======================== */
 
 	@Override
-	protected FSMState nextState(TeleopInput input) {
+	protected FSMState nextState(Input input) {
+		// In auto there is no controller input. Keep the state that the auto set with a
+		// command, so it runs until another command changes it. Put sensor or timer
+		// transitions above this line if the mechanism needs them in auto.
+		if (input == null) {
+			return getCurrentState();
+		}
+
 		switch (getCurrentState()) {
 			case START_STATE:
-				if (input != null) {
-					return FSMState.OTHER_STATE;
-				} else {
-					return FSMState.START_STATE;
-				}
+				// Example only: any controller input moves to OTHER_STATE.
+				// Use a button from frc.robot.input.InputTypes in your own system.
+				return FSMState.OTHER_STATE;
 
 			case OTHER_STATE:
 				return FSMState.OTHER_STATE;
@@ -110,42 +109,19 @@ public class ExampleFSMSystem extends FSMSystem<FSMState> {
 	/* ------------------------ FSM state handlers ------------------------ */
 	/**
 	 * Handle behavior in START_STATE.
-	 * @param input Global TeleopInput if robot in teleop mode or null if
+	 * @param input Global Input if robot in teleop mode or null if
 	 *        the robot is in autonomous mode.
 	 */
-	private void handleStartState(TeleopInput input) {
-		exampleMotor.set(0);
+	private void handleStartState(Input input) {
+		exampleMotor.setThrottle(0);
 	}
 	/**
 	 * Handle behavior in OTHER_STATE.
-	 * @param input Global TeleopInput if robot in teleop mode or null if
+	 * @param input Global Input if robot in teleop mode or null if
 	 *        the robot is in autonomous mode.
 	 */
-	private void handleOtherState(TeleopInput input) {
-		exampleMotor.set(MOTOR_RUN_POWER);
+	private void handleOtherState(Input input) {
+		exampleMotor.setThrottle(MOTOR_RUN_POWER);
 	}
 
-	/**
-	 * Performs action for auto STATE1.
-	 * @return if the action carried out has finished executing
-	 */
-	private boolean handleAutoState1() {
-		return true;
-	}
-
-	/**
-	 * Performs action for auto STATE2.
-	 * @return if the action carried out has finished executing
-	 */
-	private boolean handleAutoState2() {
-		return true;
-	}
-
-	/**
-	 * Performs action for auto STATE3.
-	 * @return if the action carried out has finished executing
-	 */
-	private boolean handleAutoState3() {
-		return true;
-	}
 }
