@@ -9,6 +9,7 @@ import com.ctre.phoenix6.hardware.TalonFX;
 
 import com.ctre.phoenix6.CANBus;
 
+import org.wpilib.hardware.bus.CANPort;
 import org.wpilib.math.system.DCMotor;
 import org.wpilib.math.system.Models;
 import org.wpilib.system.RobotController;
@@ -36,7 +37,7 @@ public class TalonFXWrapper extends TalonFX implements LoggedMotor {
 	 * @param deviceId the CAN ID of the motor
 	 */
 	public TalonFXWrapper(int deviceId) {
-		this(deviceId, new CANBus(""), MotorConstants.DEFAULT_TALONFX_CONFIG);
+		this(deviceId, new CANBus(CANPort.CAN_S0), MotorConstants.DEFAULT_TALONFX_CONFIG);
 	}
 
 	/**
@@ -45,7 +46,7 @@ public class TalonFXWrapper extends TalonFX implements LoggedMotor {
 	 * @param motorConfigs the motor type
 	 */
 	public TalonFXWrapper(int deviceId, DCMotor motorConfigs) {
-		this(deviceId, new CANBus(""), motorConfigs);
+		this(deviceId, new CANBus(CANPort.CAN_S0), motorConfigs);
 	}
 
 	/**

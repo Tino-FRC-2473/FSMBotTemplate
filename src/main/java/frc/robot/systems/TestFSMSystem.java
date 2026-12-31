@@ -12,8 +12,7 @@ import frc.robot.input.Input;
 
 /**
  * Test mechanism with five states and no hardware.
- * Use it to check that an auto changes mechanism states. Robot.initializeMechanisms()
- * registers it and one named command for each state. The current state is recorded
+ * Use it to verify mechanism registration and state logging. The current state is recorded
  * to the AdvantageKit log under "TestFSM/State".
  */
 public class TestFSMSystem extends FSMSystem<TestFSMSystem.FSMState> {
@@ -56,8 +55,7 @@ public class TestFSMSystem extends FSMSystem<TestFSMSystem.FSMState> {
 
 	@Override
 	protected FSMState nextState(Input input) {
-		// Autos set the state with a command, and the state must stay until the next
-		// command. Teleop and sensor input do not change it.
+		// Teleop and sensor input do not change this test state.
 		return getCurrentState();
 	}
 

@@ -25,7 +25,7 @@ public class ExampleFSMSystem extends FSMSystem<ExampleFSMSystem.FSMState> {
     @Override
     protected FSMState nextState(Input input) {
         if (input == null) {
-            return getCurrentState(); // auto: hold the state a command set
+            return getCurrentState(); // hold the state assigned by another system
         }
         if (input.getButtonValue(ButtonInput.MY_BUTTON)) {
             return FSMState.OTHER_STATE;
@@ -43,15 +43,15 @@ public class ExampleFSMSystem extends FSMSystem<ExampleFSMSystem.FSMState> {
 
 ## `input` can be null
 
-`input` is null during an auto, when the mechanism controller is disconnected, and when
+`input` is null outside teleop, when the mechanism controller is disconnected, and when
 `reset()` calls `update(null)`. A button read on a null `input` throws an exception. Set
 `hasInput` once, and check it before every button read:
 
 ```java
 @Override
 protected IntakeFSMState nextState(Input input) {
-    // Auto, disabled, or no mechanism controller: there are no buttons to read.
-    // Keep the state the auto set. Limit switches still finish a fold.
+    // Disabled or no mechanism controller: there are no buttons to read.
+    // Limit switches can still finish a fold.
     boolean hasInput = input != null;
 
     switch (getCurrentState()) {
@@ -80,8 +80,8 @@ protected IntakeFSMState nextState(Input input) {
 ```
 
 Do not return early when `input` is null. Then the limit switch transitions above still run,
-and an auto can finish a fold. Put every button read behind `hasInput &&`. The example above
-is the team intake; use your own state enum and button names.
+and sensor transitions can still finish a fold. Put every button read behind `hasInput &&`.
+The example above is the team intake; use your own state enum and button names.
 
 The first example on this page returns early on null input. That is safe, but it stops sensor
 transitions in auto. Use `hasInput` when a limit switch must finish a move.
@@ -92,39 +92,14 @@ transitions in auto. Use `hasInput` when a limit switch must finish a move.
 the enum, the motor keeps its last output until the next update, and a reset can be the last
 thing that happens before a mode change.
 
-`Robot` calls `reset()` before an auto, after it, on cancel, on disable, on a mechanism
-controller disconnect, and at shutdown. Make it safe to call many times.
+`Robot` calls `reset()` on mode changes, on a mechanism controller disconnect, and at
+shutdown. Make it safe to call many times.
 
-## Change state from an auto
+## Change state with a command
 
 `FSMSystem.setStateCommand(state)` returns a one-shot command. It sets the state when the
-command starts, then finishes. It does not wait for the mechanism to get there.
-
-Register the commands in `Robot.initializeMechanisms()`, before the auto chooser loads. One
-call registers every state; the enum is the list, so a new state needs no new line:
-
-```java
-@Override
-protected void initializeMechanisms() {
-    ExampleFSMSystem example = new ExampleFSMSystem();
-    registerMechanism(example);
-    NamedStateCommands.register("Example", example, ExampleFSMSystem.FSMState.class);
-}
-```
-
-The command name is the enum constant name. Then use `Example/START_STATE` and
-`Example/OTHER_STATE` as auto steps, or as **event markers** on a path. An event marker
-changes the state while the robot drives. Name each state as the action you want to see in
-the PathPlanner list.
-
-Two limits:
-
-- The command finishes at once. If the action needs time, add a wait step or a later marker.
-
-To check this path, use `TestFSMSystem`. It has five states and no motor.
-`Robot.initializeMechanisms()` registers it and `Test/TEST_STATE_1` to
-`Test/TEST_STATE_5` before the autos load. Add those names to an auto, then watch
-`TestFSM/State` in AdvantageScope.
+command starts, then finishes. It does not wait for the mechanism to get there. The command
+must be scheduled by a robot program that runs the WPILib command scheduler.
 
 Mechanism implementations use the protected `setCurrentState(state)` helper for internal
 transitions. Use `setStateCommand(state)` when another system needs to request a state change.
@@ -143,8 +118,5 @@ itself.
 
 ## Tested status
 
-The state command path is tested on the robot with `TestFSMSystem`. Those runs used the old
-`Test/State1` to `Test/State5` names, and `TestFSM/State` changed while the path ran. The
-enum-derived names (`Test/TEST_STATE_1` to `Test/TEST_STATE_5`) and `NamedStateCommands` have
-not run on the robot yet. A real mechanism with a motor and limit switches has not run an
-auto yet. Test your own mechanism at low power first.
+`TestFSMSystem` is a no-hardware example for verifying mechanism state logging. Test your own
+mechanism at low power first.

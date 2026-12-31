@@ -34,7 +34,7 @@ public abstract class FSMSystem<S> implements Subsystem {
 	 * Create a command that sets state once on initialization and finishes immediately.
 	 * It requires this FSM, but does not tick it, hold its state, or wait for physical completion.
 	 * @param state state to assign when the command runs
-	 * @return a reusable one-shot command suitable for PathPlanner NamedCommands
+	 * @return a reusable one-shot command for a WPILib command scheduler
 	 */
 	public Command setStateCommand(S state) {
 		Objects.requireNonNull(state, "state");

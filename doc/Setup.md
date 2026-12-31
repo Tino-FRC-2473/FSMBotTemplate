@@ -12,20 +12,19 @@ The generated file must:
 - keep its `createDrivetrain()` factory;
 - import this template's `frc.robot.subsystems.CommandSwerveDrivetrain`.
 
-Do not copy Tuner X's own `CommandSwerveDrivetrain` wrapper over the template one. Do not
-edit the generated file by hand, apart from the three team edits below.
+Do not copy Tuner X's own `CommandSwerveDrivetrain` wrapper over the template one. Keep the
+SystemCore CAN port selection and the team-specific wheel radius and inversion edits below.
 
 ## 2. The three team edits
 
 This copy of the file has three edits that the generator does not make:
 
-1. `kWheelRadius` is `Inches.of(2.0)`, not the generated `1.875`. 2.0 in = 50.8 mm. It must
-   match `driveWheelRadius` in `src/main/deploy/pathplanner/settings.json`, which is
-   `0.0508` m.
+1. `kWheelRadius` is `Inches.of(2.0)`, not the generated `1.875`. 2.0 in = 50.8 mm.
 2. The drive inversion block has a note: the signs are verified on the robot, left not
    inverted and right inverted.
-3. `kCANBus` is `new CANBus("Drivetrain")` with no second argument. Do not add a hoot file
-   path: that argument loads a file for replay, and the robot has no such file.
+3. `kCANBus` uses `new CANBus(CANPort.CAN_S0)`, the SystemCore's CAN port. All drivetrain
+   devices must be wired to CAN S0. A string bus name such as `"Drivetrain"` selects a
+   named CANivore network, not the SystemCore CAN port.
 
 When you replace the file, make these three edits again. Then check the signs on the robot.
 

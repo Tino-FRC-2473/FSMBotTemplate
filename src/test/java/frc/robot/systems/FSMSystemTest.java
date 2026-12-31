@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.pathplanner.lib.auto.NamedCommands;
 import org.wpilib.hardware.hal.HAL;
 import org.wpilib.hardware.hal.RobotMode;
 import org.wpilib.simulation.DriverStationSim;
@@ -73,7 +72,6 @@ class FSMSystemTest {
 	@AfterEach
 	void cleanup() {
 		CommandScheduler.getInstance().cancelAll();
-		NamedCommands.clearAll();
 		DriverStationSim.setEnabled(false);
 		DriverStationSim.notifyNewData();
 	}
@@ -123,19 +121,4 @@ class FSMSystemTest {
 		assertEquals(4, fsm.assignments);
 	}
 
-	@Test
-	void namedCommandCanBeTriggeredRepeatedlyWithTheSameMechanismRequirement() {
-		RecordingFSM fsm = new RecordingFSM();
-		NamedCommands.registerCommand("Test/Run", fsm.setStateCommand(State.RUNNING));
-		for (int repetition = 0; repetition < 2; repetition++) {
-			fsm.reset();
-			Command event = NamedCommands.getCommand("Test/Run");
-			assertTrue(event.getRequirements().contains(fsm));
-			CommandScheduler.getInstance().schedule(event);
-			CommandScheduler.getInstance().run();
-			assertEquals(State.RUNNING, fsm.getCurrentState());
-			assertFalse(event.isScheduled());
-		}
-		assertEquals(0, fsm.updates);
-	}
 }

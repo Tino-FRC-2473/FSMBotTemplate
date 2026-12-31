@@ -12,7 +12,6 @@ import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import com.ctre.phoenix6.swerve.SwerveRequest.ForwardPerspectiveValue;
-import com.pathplanner.lib.util.DriveFeedforwards;
 
 import org.littletonrobotics.junction.Logger;
 
@@ -21,17 +20,14 @@ import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Translation2d;
-import org.wpilib.math.kinematics.ChassisVelocities;
 import org.wpilib.math.kinematics.SwerveModuleVelocity;
 import org.wpilib.math.numbers.N1;
 import org.wpilib.math.numbers.N3;
-import org.wpilib.driverstation.Alliance;
 import org.wpilib.driverstation.MatchState;
 import org.wpilib.driverstation.RobotState;
 import org.wpilib.system.Notifier;
 import org.wpilib.system.RobotController;
 import org.wpilib.command2.Subsystem;
-import org.wpilib.units.Units;
 import frc.robot.generated.TunerConstants.TunerSwerveDrivetrain;
 
 /**
@@ -52,12 +48,9 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 	private final SwerveRequest.FieldCentric fieldCentricRequest = new SwerveRequest.FieldCentric()
 		.withDriveRequestType(DriveRequestType.OpenLoopVoltage)
 		.withForwardPerspective(ForwardPerspectiveValue.OperatorPerspective);
-	private final SwerveRequest.ApplyRobotVelocity autonomousRequest =
-		new SwerveRequest.ApplyRobotVelocity().withDriveRequestType(DriveRequestType.Velocity);
 	private Notifier simNotifier;
 	private double lastSimTimeSeconds;
 	private static final double DETAILED_LOG_PERIOD_SECONDS = 0.05;
-	private static final double CONTROL_LOOP_PERIOD_SECONDS = 0.020;
 	private static final String SEEDED_POSE_LOG_KEY = "Drivetrain/Localization/SeededPose";
 	private static final double MILLISECONDS_PER_SECOND = 1000.0;
 	private final String[] moduleNames = {"FrontLeft", "FrontRight", "BackLeft", "BackRight"};
@@ -98,33 +91,6 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 			.withVelocityX(velocityX)
 			.withVelocityY(velocityY)
 			.withRotationalRate(angularRate));
-	}
-
-	/**
-	 * Measured chassis speeds in the robot frame, independent of alliance perspective.
-	 * @return measured robot-relative chassis speeds
-	 */
-	public ChassisVelocities getRobotRelativeSpeeds() {
-		return getState().Velocity;
-	}
-
-	/**
-	 * Apply PathPlanner velocities and per-module force feedforwards in FL, FR, BL, BR order.
-	 * @param speeds robot-relative chassis speeds
-	 * @param feedforwards per-module force feedforwards from PathPlanner
-	 */
-	public void driveRobotRelative(ChassisVelocities speeds, DriveFeedforwards feedforwards) {
-		commandedVxMetersPerSecond = speeds.vx;
-		commandedVyMetersPerSecond = speeds.vy;
-		commandedOmegaRadiansPerSecond = speeds.omega;
-		Logger.recordOutput("Drivetrain/Chassis/PathPlannerFeedforwardX_N",
-			feedforwards.robotRelativeForcesXNewtons());
-		Logger.recordOutput("Drivetrain/Chassis/PathPlannerFeedforwardY_N",
-			feedforwards.robotRelativeForcesYNewtons());
-		setControl(autonomousRequest
-			.withVelocity(speeds.discretize(CONTROL_LOOP_PERIOD_SECONDS))
-			.withWheelForceFeedforwardsX(feedforwards.robotRelativeForcesXNewtons())
-			.withWheelForceFeedforwardsY(feedforwards.robotRelativeForcesYNewtons()));
 	}
 
 	/** Command zero chassis velocity. */

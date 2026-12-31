@@ -31,8 +31,8 @@ All of these are in `frc.robot.constants.RobotIntegrationConstants`:
 The deadband is applied in one place: `DrivetrainFSMSystem.update()`. `TeleopInput` only
 normalizes the raw stick values to `[-1, 1]`.
 
-`MAX_LINEAR_SPEED_SCALE` limits **teleop only**. It does not slow PathPlanner autos. Use the
-path velocity limits for that.
+`MAX_LINEAR_SPEED_SCALE` limits teleop speed. This template does not configure autonomous
+routines.
 
 ## Input API
 

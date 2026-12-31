@@ -33,15 +33,12 @@ import frc.robot.motors.MotorManager;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 import frc.robot.systems.DrivetrainFSMSystem;
 import frc.robot.systems.FSMSystem;
-import frc.robot.systems.NamedStateCommands;
-import frc.robot.systems.PathPlannerAutoSystem;
 import frc.robot.systems.TestFSMSystem;
 import frc.robot.systems.VisionSystem;
 
 /**
- * Robot lifecycle for Phoenix swerve, gamepad teleop, PathPlanner auto, and optional Limelight.
- * Drivetrain hardware comes from unmodified robot-specific Phoenix Tuner X output;
- * autonomous physics and routines come from the PathPlanner GUI.
+ * Robot lifecycle for Phoenix swerve, gamepad teleop, and optional Limelight.
+ * Drivetrain hardware comes from unmodified robot-specific Phoenix Tuner X output.
  */
 public class Robot extends LoggedRobot {
 	private static boolean loggingConfigured;
@@ -52,7 +49,6 @@ public class Robot extends LoggedRobot {
 	private CommandSwerveDrivetrain drivetrain;
 	private DrivetrainFSMSystem drivetrainFSM;
 	private VisionSystem visionSystem;
-	private PathPlannerAutoSystem autonomousSystem;
 	private TestFSMSystem testMechanism;
 	private final List<FSMSystem<?>> mechanisms = new ArrayList<>();
 	private final Map<FSMSystem<?>, Object> mechanismLoggedStates = new IdentityHashMap<>();
@@ -93,13 +89,12 @@ public class Robot extends LoggedRobot {
 		}
 		input = new TeleopInput();
 		Tunables.publish("Field", field);
-		Logger.recordOutput("Auto/Ready", false);
 		try {
 			initializeMechanisms();
 		} catch (RuntimeException error) {
 			mechanismFaulted = true;
 			report("Mechanism initialization failed: " + error);
-			cancelAutoAndReset();
+			resetMechanismsSafely();
 		} finally {
 			mechanismRegistrationClosed = true;
 		}
@@ -107,13 +102,12 @@ public class Robot extends LoggedRobot {
 	}
 
 	/**
-	 * Construct/register robot-specific mechanisms and PathPlanner NamedCommands here.
-	 * Called before autos are loaded. Replace the test mechanism with real ones.
+	 * Construct and register robot-specific mechanisms here. Replace the test mechanism
+	 * with real ones.
 	 */
 	protected void initializeMechanisms() {
 		testMechanism = new TestFSMSystem();
 		registerMechanism(testMechanism);
-		NamedStateCommands.register("Test", testMechanism, TestFSMSystem.FSMState.class);
 	}
 
 	/**
@@ -124,7 +118,7 @@ public class Robot extends LoggedRobot {
 		Objects.requireNonNull(mechanism, "mechanism");
 		if (mechanismRegistrationClosed) {
 			throw new IllegalStateException(
-				"Register mechanisms before loading autonomous routines");
+				"Register mechanisms during initialization");
 		}
 		if (mechanism instanceof DrivetrainFSMSystem) {
 			throw new IllegalArgumentException("The drivetrain is not a shared mechanism");
@@ -165,19 +159,6 @@ public class Robot extends LoggedRobot {
 				"Drivetrain did not start. Check CAN IDs, module order, and TunerConstants. "
 					+ "Details: " + error);
 			return;
-		}
-
-		try {
-			autonomousSystem = PathPlannerAutoSystem.create(drivetrain, this::resetMechanisms);
-			Tunables.publish("Auto Chooser", autonomousSystem.getChooser());
-			Logger.recordOutput("Auto/Ready", true);
-		} catch (Exception | LinkageError error) {
-			autonomousSystem = null;
-			report(
-				"Autos are not available. Teleop still works. Check PathPlanner/WPILib "
-					+ "compatibility and "
-					+ "pathplanner/settings.json and the autos in the deploy folder. "
-					+ "Details: " + error);
 		}
 
 		try {
@@ -231,31 +212,18 @@ public class Robot extends LoggedRobot {
 
 	@Override
 	public void autonomousStart() {
-		cancelAutoAndReset();
+		resetMechanismsSafely();
 		if (drivetrainFSM != null) {
 			drivetrainFSM.reset();
 		}
 		if (visionSystem != null) {
 			visionSystem.reset();
 		}
-		if (autonomousSystem != null && !mechanismFaulted) {
-			try {
-				autonomousSystem.start();
-			} catch (RuntimeException error) {
-				cancelAutoAndReset();
-				report("The auto did not start: " + error);
-			}
-		}
 	}
 
 	@Override
 	public void autonomousPeriodic() {
-		if (autonomousSystem != null) {
-			autonomousSystem.update();
-			if (autonomousSystem.isRunning()) {
-				updateMechanisms(null);
-			}
-		} else if (drivetrainFSM != null) {
+		if (drivetrainFSM != null) {
 			drivetrainFSM.update(null);
 		}
 		updateVisionSafely();
@@ -263,7 +231,7 @@ public class Robot extends LoggedRobot {
 
 	@Override
 	public void teleopStart() {
-		cancelAutoAndReset();
+		resetMechanismsSafely();
 		// Teleop never ticks the scheduler; disabling it keeps a stray scheduled command visible.
 		CommandScheduler.getInstance().disable();
 		Input snapshot = input.synchronize();
@@ -301,7 +269,7 @@ public class Robot extends LoggedRobot {
 
 	@Override
 	public void disabledStart() {
-		cancelAutoAndReset();
+		resetMechanismsSafely();
 		if (drivetrainFSM != null) {
 			drivetrainFSM.update(null);
 		}
@@ -317,7 +285,7 @@ public class Robot extends LoggedRobot {
 
 	@Override
 	public void utilityStart() {
-		cancelAutoAndReset();
+		resetMechanismsSafely();
 		if (drivetrainFSM != null) {
 			drivetrainFSM.reset();
 		}
@@ -344,12 +312,8 @@ public class Robot extends LoggedRobot {
 		MotorManager.update();
 	}
 
-	/** Cancel the active auto and always leave shared mechanisms in their safe reset state. */
-	private void cancelAutoAndReset() {
-		if (autonomousSystem != null) {
-			autonomousSystem.cancel();
-			return;
-		}
+	/** Leave shared mechanisms in their safe reset state. */
+	private void resetMechanismsSafely() {
 		try {
 			resetMechanisms();
 		} catch (RuntimeException error) {
@@ -368,7 +332,7 @@ public class Robot extends LoggedRobot {
 			}
 		} catch (RuntimeException error) {
 			mechanismFaulted = true;
-			cancelAutoAndReset();
+			resetMechanismsSafely();
 			report(
 				"A mechanism update failed. Mechanisms stay stopped until robot code "
 					+ "restarts: " + error);
@@ -441,7 +405,7 @@ public class Robot extends LoggedRobot {
 	@Override
 	public void close() {
 		try {
-			cancelAutoAndReset();
+			resetMechanismsSafely();
 		} finally {
 			try {
 				if (drivetrain != null) {
